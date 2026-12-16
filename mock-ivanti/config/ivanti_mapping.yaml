@@ -1,0 +1,196 @@
+# =============================================================================
+# Ivanti Neurons for ITSM - object & field mapping
+#
+#   >>> EVERY NAME IN THIS FILE: VERIFY IN TENANT <<<
+#
+# The code only uses the logical keys on the left (e.g. incident.subject).
+# The values on the right are the tenant's business-object / field names.
+# If the client's tenant uses different names, change them HERE - no code changes.
+# The mock tenant serves objects at whatever odata_name is configured here.
+# =============================================================================
+
+api:
+  path_prefix: "${IVANTI_API_PREFIX:}"          # VERIFY IN TENANT - "" or "/HEAT" on some tenants
+  odata_root: "/api/odata/businessobject"       # VERIFY IN TENANT
+  auth_header: "Authorization"                  # VERIFY IN TENANT
+  auth_value: "rest_api_key={api_key}"          # VERIFY IN TENANT
+
+objects:
+  incident:
+    display_name: Incident                      # VERIFY IN TENANT
+    odata_name: incidents                       # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      number: IncidentNumber                    # VERIFY IN TENANT
+      status: Status                            # VERIFY IN TENANT
+      priority: Priority                        # VERIFY IN TENANT
+      subject: Subject                          # VERIFY IN TENANT
+      symptom: Symptom                          # VERIFY IN TENANT
+      category: Category                        # VERIFY IN TENANT
+      service: Service                          # VERIFY IN TENANT
+      owner_team: OwnerTeam                     # VERIFY IN TENANT
+      owner: Owner                              # VERIFY IN TENANT
+      source: Source                            # VERIFY IN TENANT
+      customer_rec_id: ProfileLink_RecID        # VERIFY IN TENANT
+      customer_category: ProfileLink_Category   # VERIFY IN TENANT
+      customer_name: ProfileFullName            # VERIFY IN TENANT
+      customer_email: Email                     # VERIFY IN TENANT
+      created_on: CreatedDateTime               # VERIFY IN TENANT
+      modified_on: LastModDateTime              # VERIFY IN TENANT
+
+  servicereq:
+    display_name: ServiceReq                    # VERIFY IN TENANT
+    odata_name: servicereqs                     # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      number: ServiceReqNumber                  # VERIFY IN TENANT
+      status: Status                            # VERIFY IN TENANT
+      priority: Urgency                         # VERIFY IN TENANT
+      subject: Subject                          # VERIFY IN TENANT
+      symptom: Symptom                          # VERIFY IN TENANT
+      service: Service                          # VERIFY IN TENANT
+      owner_team: OwnerTeam                     # VERIFY IN TENANT
+      owner: Owner                              # VERIFY IN TENANT
+      source: Source                            # VERIFY IN TENANT
+      customer_rec_id: ProfileLink_RecID        # VERIFY IN TENANT
+      customer_category: ProfileLink_Category   # VERIFY IN TENANT
+      customer_name: ProfileFullName            # VERIFY IN TENANT
+      created_on: CreatedDateTime               # VERIFY IN TENANT
+      modified_on: LastModDateTime              # VERIFY IN TENANT
+
+  journal_email:
+    display_name: Journal.Email                 # VERIFY IN TENANT
+    odata_name: journal__emails                 # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      category: Category                        # VERIFY IN TENANT
+      subject: Subject                          # VERIFY IN TENANT
+      body: EmailBody                           # VERIFY IN TENANT
+      from_address: FromAddress                 # VERIFY IN TENANT
+      to_address: ToAddress                     # VERIFY IN TENANT
+      direction: Direction                      # VERIFY IN TENANT (Incoming/Outgoing)
+      cc_address: CcAddress                     # VERIFY IN TENANT
+      message_id: MessageId                     # VERIFY IN TENANT - email threading (Message-ID)
+      in_reply_to: InReplyTo                    # VERIFY IN TENANT - In-Reply-To / References of an inbound email
+      translate_before_send: TranslateBeforeSend  # VERIFY IN TENANT - NEW field the client adds (email form checkbox)
+      send_status: SendStatus                   # VERIFY IN TENANT (Draft/Sent/Failed)
+      parent_rec_id: ParentLink_RecID           # VERIFY IN TENANT
+      parent_category: ParentLink_Category      # VERIFY IN TENANT
+      created_by: CreatedBy                     # VERIFY IN TENANT
+      created_on: CreatedDateTime               # VERIFY IN TENANT
+
+  journal_note:
+    display_name: Journal.Notes                 # VERIFY IN TENANT
+    odata_name: journal__notes                  # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      category: Category                        # VERIFY IN TENANT
+      subject: Subject                          # VERIFY IN TENANT
+      body: NotesBody                           # VERIFY IN TENANT
+      customer_visible: IsCustomerVisible       # VERIFY IN TENANT - internal vs visible to customer
+      parent_rec_id: ParentLink_RecID           # VERIFY IN TENANT
+      parent_category: ParentLink_Category      # VERIFY IN TENANT
+      created_by: CreatedBy                     # VERIFY IN TENANT
+      created_on: CreatedDateTime               # VERIFY IN TENANT
+
+  employee:
+    display_name: Employee                      # VERIFY IN TENANT
+    odata_name: employees                       # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      display_name: DisplayName                 # VERIFY IN TENANT
+      first_name: FirstName                     # VERIFY IN TENANT
+      last_name: LastName                       # VERIFY IN TENANT
+      email: PrimaryEmail                       # VERIFY IN TENANT
+      phone: Phone1                             # VERIFY IN TENANT
+      department: Department                    # VERIFY IN TENANT
+      preferred_language: PreferredLanguage     # VERIFY IN TENANT - NEW field the client adds
+      status: Status                            # VERIFY IN TENANT
+      roles: Roles                              # MOCK ONLY - Ivanti uses the Employee -> Role relationship
+      is_agent: IsAgent                         # MOCK ONLY - in Ivanti: employee has an analyst role
+
+  contact:
+    display_name: Contact                       # VERIFY IN TENANT
+    odata_name: contacts                        # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      display_name: DisplayName                 # VERIFY IN TENANT
+      first_name: FirstName                     # VERIFY IN TENANT
+      last_name: LastName                       # VERIFY IN TENANT
+      email: PrimaryEmail                       # VERIFY IN TENANT
+      phone: Phone1                             # VERIFY IN TENANT
+      company: OrganizationName                 # VERIFY IN TENANT
+      preferred_language: PreferredLanguage     # VERIFY IN TENANT - NEW field the client adds
+
+  # ---- NEW business objects the client creates ----
+  translation:
+    display_name: DT_Translation               # VERIFY IN TENANT
+    odata_name: dt_translations                # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      parent_object: ParentObject               # VERIFY IN TENANT
+      parent_rec_id: ParentRecId                # VERIFY IN TENANT
+      source_field: SourceField                 # VERIFY IN TENANT
+      source_lang: SourceLang                   # VERIFY IN TENANT
+      target_lang: TargetLang                   # VERIFY IN TENANT
+      translated_text: TranslatedText           # VERIFY IN TENANT
+      direction: Direction                      # VERIFY IN TENANT (inbound|outbound|on_demand)
+      status: Status                            # VERIFY IN TENANT (pending|done|failed|skipped)
+      engine: Engine                            # VERIFY IN TENANT
+      error_code: ErrorCode                     # VERIFY IN TENANT
+      error_message: ErrorMessage               # VERIFY IN TENANT
+      job_id: JobId                             # VERIFY IN TENANT
+      char_count: CharCount                     # VERIFY IN TENANT
+      requested_by: RequestedBy                 # VERIFY IN TENANT
+      edited: Edited                            # VERIFY IN TENANT
+      sent_lang: SentLang                       # VERIFY IN TENANT
+      source_text: SourceText                   # VERIFY IN TENANT (outbound: agent's original)
+      machine_text: MachineText                 # VERIFY IN TENANT (outbound: engine output before edits)
+      source_hash: SourceHash                   # VERIFY IN TENANT (SHA-256, cache/reuse)
+      superseded: Superseded                    # VERIFY IN TENANT
+      created_on: CreatedOn                     # VERIFY IN TENANT
+      modified_on: LastModDateTime              # VERIFY IN TENANT
+
+  translation_settings:
+    display_name: DT_TranslationSettings       # VERIFY IN TENANT
+    odata_name: dt_translationsettings         # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      master_enabled: MasterEnabled             # VERIFY IN TENANT
+      auto_translate_inbound: AutoTranslateInbound   # VERIFY IN TENANT
+      service_desk_language: ServiceDeskLanguage     # VERIFY IN TENANT
+      enabled_objects_fields: EnabledObjectsFields   # VERIFY IN TENANT (JSON text)
+      on_demand_enabled: OnDemandEnabled        # VERIFY IN TENANT
+      outbound_enabled: OutboundEnabled         # VERIFY IN TENANT
+      async_threshold_chars: AsyncThresholdChars     # VERIFY IN TENANT
+      allowed_languages: AllowedLanguages       # VERIFY IN TENANT (JSON list)
+      preview_required: PreviewRequired         # VERIFY IN TENANT
+      allow_edit_translation: AllowEditTranslation   # VERIFY IN TENANT
+      include_original: IncludeOriginal         # VERIFY IN TENANT
+      include_original_position: IncludeOriginalPosition   # VERIFY IN TENANT (above|below)
+      add_disclaimer: AddDisclaimer             # VERIFY IN TENANT
+      disclaimer_texts: DisclaimerTexts         # VERIFY IN TENANT (JSON {lang: text})
+      request_timeout_seconds: RequestTimeoutSeconds # VERIFY IN TENANT
+      cache_enabled: CacheEnabled               # VERIFY IN TENANT
+      target_lang_fallback_order: TargetLangFallbackOrder  # VERIFY IN TENANT (JSON list)
+      modified_on: LastModDateTime              # VERIFY IN TENANT
+
+  translation_log:
+    display_name: DT_TranslationLog            # VERIFY IN TENANT - optional object
+    odata_name: dt_translationlogs             # VERIFY IN TENANT
+    fields:
+      rec_id: RecId                             # VERIFY IN TENANT
+      flow: Flow                                # VERIFY IN TENANT
+      operation: Operation                      # VERIFY IN TENANT
+      parent_object: ParentObject               # VERIFY IN TENANT
+      parent_rec_id: ParentRecId                # VERIFY IN TENANT
+      source_lang: SourceLang                   # VERIFY IN TENANT
+      target_lang: TargetLang                   # VERIFY IN TENANT
+      char_count: CharCount                     # VERIFY IN TENANT
+      engine: Engine                            # VERIFY IN TENANT
+      status: Status                            # VERIFY IN TENANT
+      error_code: ErrorCode                     # VERIFY IN TENANT
+      latency_ms: LatencyMs                     # VERIFY IN TENANT
+      requested_by: RequestedBy                 # VERIFY IN TENANT
+      environment: Environment                  # VERIFY IN TENANT
+      created_on: CreatedDateTime               # VERIFY IN TENANT

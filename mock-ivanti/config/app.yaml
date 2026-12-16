@@ -1,0 +1,161 @@
+# =============================================================================
+# Mock Ivanti (ITSM Demo Console) - application configuration
+# ${ENV_VAR:default} values come from the environment / .env
+# =============================================================================
+
+app:
+  title: "ITSM Demo Console (Mock)"
+  db_url: ${MOCK_IVANTI_DB_URL:sqlite:///./data/mock_ivanti.db}
+  log_level: ${MOCK_IVANTI_LOG_LEVEL:INFO}
+  reset_db_on_start: ${MOCK_IVANTI_RESET_DB:false}
+  seed_file: ${MOCK_IVANTI_SEED_FILE:config/seed.yaml}
+  mapping_file: ${IVANTI_MAPPING_FILE:config/ivanti_mapping.yaml}
+  environments_file: ${MOCK_IVANTI_ENVIRONMENTS_FILE:config/environments.yaml}
+  # Connection settings saved from the admin pages (WSC, Ivanti connection,
+  # active environment). They survive restarts and take precedence over
+  # .env / environments.yaml until "Reset to .env defaults" is used.
+  admin_overrides_file: ${MOCK_IVANTI_ADMIN_OVERRIDES_FILE:./data/admin_connections.json}
+  # Read-only designer views (what the client's admin builds in the ITSM tenant)
+  quick_actions_file: ${MOCK_IVANTI_QUICK_ACTIONS_FILE:config/quick_actions.yaml}
+  workflows_file: ${MOCK_IVANTI_WORKFLOWS_FILE:config/workflows.yaml}
+
+# Outgoing email (Flow C). Demo: Mailpit (docker compose). Go-live: the client's mail relay.
+smtp:
+  enabled: ${SMTP_ENABLED:true}
+  host: ${SMTP_HOST:localhost}
+  port: ${SMTP_PORT:1025}
+  use_starttls: ${SMTP_STARTTLS:false}
+  use_ssl: ${SMTP_SSL:false}
+  username: ${SMTP_USERNAME:}
+  password: ${SMTP_PASSWORD:}
+  from_address: ${SMTP_FROM_ADDRESS:servicedesk@demo-company.example}
+  from_name: ${SMTP_FROM_NAME:Service Desk}
+  timeout_seconds: ${SMTP_TIMEOUT_SECONDS:10}
+  # Link shown in the console header (Mailpit web UI). Empty = hidden.
+  web_ui_url: ${MAILPIT_WEB_URL:http://localhost:8025}
+
+# Email form defaults (Flow C). {subject} {number} are filled in.
+outbound:
+  # {token} = ticket_token_format, {subject} = original summary without RE:/FW: or an old token
+  subject_reply_format: "RE: {token} {subject}"
+  subject_forward_format: "FW: {token} {subject}"
+  subject_new_format: "{token} {subject}"
+  # Ticket reference that threads replies back to the ticket ({label} = Incident | Service Request).
+  # Must be matched by email_listener.threading.subject_patterns.
+  ticket_token_format: "[{label} #{number}]"
+
+# Roles -> permissions (mirrors role-based visibility of quick actions in the tenant)
+roles:
+  Admin: [configure]
+  Service Desk Analyst: [translate, reply_with_translation, email]
+  Self-Service: []
+
+# Optional DT_TranslationLog object: one metadata row per translation-service call
+translation_log:
+  enabled: ${TRANSLATION_LOG_ENABLED:true}
+
+# "Integrations -> Translation engine" page: manages the translation service's
+# engine through its admin API (/admin/engine), at the ACTIVE environment's
+# WSC base URL. The admin key is separate from the WSC (caller) key.
+translation_admin:
+  api_key: ${TS_ADMIN_API_KEY:dev-ts-admin-key-change-me}
+  timeout_seconds: ${TS_ADMIN_TIMEOUT_SECONDS:10}
+
+# The mock tenant's own OData API (what the RealIvantiClient talks to in demo).
+mock_odata:
+  # Keys accepted in "Authorization: rest_api_key=<key>"
+  api_keys: ${MOCK_IVANTI_API_KEYS:mock-ivanti-key-change-me}
+  # Path prefixes served (Ivanti tenants use "" or "/HEAT")
+  serve_prefixes: ["", "/HEAT"]
+  max_top: 500
+
+ivanti_client:
+  timeout_seconds: ${IVANTI_TIMEOUT_SECONDS:15}
+  max_retries: ${IVANTI_MAX_RETRIES:3}
+  backoff_seconds: ${IVANTI_BACKOFF_SECONDS:0.5}
+
+email_listener:
+  service_desk_address: ${SERVICE_DESK_ADDRESS:servicedesk@demo-company.example}
+  # Subject pattern that links an email to an existing incident
+  existing_ticket_pattern: 'Incident\s*#\s*(\d+)'   # kept for compatibility; matching uses threading below
+  # Follow-up threading: which existing ticket an inbound email belongs to (first match wins).
+  threading:
+    # a) In-Reply-To / References header -> Message-ID stored on an earlier Journal.Email
+    match_headers: true
+    # b) subject patterns, case-insensitive; named groups: type (Incident | Service Request | SR), number
+    subject_patterns:
+      - '\[(?P<type>Incident|Service Request)\s*#\s*(?P<number>\d+)\]'
+      - '(?P<type>Incident|Service Request|SR)\s*#\s*(?P<number>\d+)'
+      - '(?P<type>Incident|Service Request|SR)\s*#?\s*(?P<number>\d{5})(?!\d)'
+    # Translate only the new text of a reply (quoted history is kept on the email, not translated)
+    strip_quoted_history: true
+  # Customer replied while the ticket waits for them -> re-open (logged as a system note)
+  reopen_on_reply:
+    enabled: ${REOPEN_ON_REPLY:true}
+    from_statuses: ["Waiting for Customer"]
+    to_status: Active
+  # reject | (future) create_contact
+  unknown_sender_action: reject
+  # Demo pacing so each listener step is visible in the live log
+  step_delay_ms: ${EMAIL_LISTENER_STEP_DELAY_MS:450}
+  new_incident_defaults:
+    status: Logged
+    priority: "3"
+    category: Unclassified
+    service: IT Service Desk
+    owner_team: Service Desk
+    source: Email
+
+workflow:
+  workers: ${WORKFLOW_WORKERS:2}
+  async_poll_interval_seconds: ${WORKFLOW_ASYNC_POLL_SECONDS:1.5}
+  async_poll_max_seconds: ${WORKFLOW_ASYNC_MAX_SECONDS:180}
+  # Loop guard: on-create of these objects never triggers translation
+  excluded_objects: [translation, translation_settings, translation_log]
+
+# Fields an admin can enable for translation (logical names -> shown as tenant names)
+translatable_fields:
+  incident: [subject, symptom]
+  servicereq: [subject, symptom]
+  journal_email: [subject, body]
+  journal_note: [body]
+
+# Initial TranslationSettings record (seeded once)
+translation_defaults:
+  master_enabled: ${TRANSLATION_MASTER_ENABLED:true}
+  auto_translate_inbound: ${TRANSLATION_AUTO_INBOUND:true}
+  service_desk_language: ${SERVICE_DESK_LANGUAGE:en}
+  enabled_objects_fields: '{"Incident": ["Subject", "Symptom"], "ServiceReq": ["Subject", "Symptom"], "Journal.Email": ["EmailBody"], "Journal.Notes": ["NotesBody"]}'
+  on_demand_enabled: ${TRANSLATION_ON_DEMAND:true}
+  outbound_enabled: ${TRANSLATION_OUTBOUND:true}
+  async_threshold_chars: ${ASYNC_THRESHOLD_CHARS:2000}
+  allowed_languages: ${ALLOWED_LANGUAGES:en,de,fr,it,es,nl,pt,pl,sv,da,fi}
+  preview_required: ${OUTBOUND_PREVIEW_REQUIRED:true}
+  allow_edit_translation: ${OUTBOUND_ALLOW_EDIT:true}
+  include_original: ${OUTBOUND_INCLUDE_ORIGINAL:true}
+  include_original_position: ${OUTBOUND_ORIGINAL_POSITION:below}
+  add_disclaimer: ${OUTBOUND_ADD_DISCLAIMER:true}
+  request_timeout_seconds: ${TRANSLATION_REQUEST_TIMEOUT_SECONDS:15}
+  cache_enabled: ${TRANSLATION_CACHE_ENABLED:true}
+  target_lang_fallback_order: [requester_profile, ticket_detected, service_desk]
+  # Machine-translation disclaimer added to outbound emails, in the target language
+  disclaimer_texts:
+    en: "This message was translated automatically."
+    de: "Diese Nachricht wurde automatisch übersetzt."
+    fr: "Ce message a été traduit automatiquement."
+    it: "Questo messaggio è stato tradotto automaticamente."
+    es: "Este mensaje se ha traducido automáticamente."
+    nl: "Dit bericht is automatisch vertaald."
+    pt: "Esta mensagem foi traduzida automaticamente."
+    pl: "Ta wiadomość została przetłumaczona automatycznie."
+    sv: "Det här meddelandet har översatts automatiskt."
+    da: "Denne besked er oversat automatisk."
+    fi: "Tämä viesti on käännetty automaattisesti."
+
+languages: ${LANGUAGES:en,de,fr,it,es,nl,pt,pl,sv,da,fi}
+
+demo:
+  # URL used by the WSC while "Simulate translation service down" is ON.
+  # Nothing listens there, so the real connection-error path runs.
+  unreachable_url: ${DEMO_UNREACHABLE_URL:http://127.0.0.1:9}
+  wsc_test_text: "Guten Morgen, mein Drucker funktioniert nicht."

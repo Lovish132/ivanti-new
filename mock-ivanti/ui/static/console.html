@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ITSM Console</title>
+  <!-- Favicon: Kansoft logo (source: https://kansoftware.com/favicon.*) -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" href="img/favicon.ico" sizes="48x48">
+  <link rel="stylesheet" href="css/console.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">ITSM Console</div>
+    <nav class="menu" id="menu">
+      <a href="#/incidents" data-nav="incident">Incident</a>
+      <a href="#/servicereqs" data-nav="servicereq">Service Request</a>
+    </nav>
+    <div class="spacer"></div>
+    <label class="demo-switch" id="demoSwitch" title="Points the Web Service Connection at an unreachable address so the real fail-safe path runs (Flows A, B and C)">
+      <span class="switch"><input type="checkbox" id="demoDown"><span class="slider"></span></span>
+      Simulate translation service down
+    </label>
+    <a class="top-link" href="mailbox.html" target="_blank" rel="noopener">✉ Requester mailbox ↗</a>
+    <a class="top-link" id="mailpitLink" href="#" target="_blank" rel="noopener" hidden>📨 Mailpit ↗</a>
+    <div class="configure" id="configure" hidden>
+      <a class="top-link" href="#/admin/settings">⚙ Configure ▾</a>
+      <div class="dropdown">
+        <a href="#/admin/settings">Translation Settings</a>
+        <a href="#/admin/people">People &amp; languages</a>
+        <a href="#/integrations/engine">Integrations</a>
+        <a href="#/admin/quick-actions">Quick Actions</a>
+        <a href="#/admin/workflows">Workflows</a>
+        <a href="#/admin/log">Translation Log</a>
+      </div>
+    </div>
+    <div class="user">
+      <div class="avatar" id="avatar">SD</div>
+      <div class="who">
+        <span class="login-as">Logged in as</span>
+        <select id="userSel" title="Demo user switcher (not authentication)"></select>
+        <span id="envPill">…</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wstabs" id="wstabs"></div>
+  <main class="view" id="view"></main>
+
+  <script src="js/common.js"></script>
+  <script src="js/console.js"></script>
+  <script src="js/record.js"></script>
+  <script src="js/email.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/boot.js"></script>
+</body>
+</html>

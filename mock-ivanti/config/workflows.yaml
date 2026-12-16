@@ -1,0 +1,74 @@
+# =============================================================================
+# Workflows - what the client's Ivanti admin configures (read-only view on
+# Configure -> Workflows). The mock's workflow engine runs the same logic.
+# Every name: VERIFY IN TENANT.
+# =============================================================================
+version: 1
+loop_guard: "No trigger on DT_Translation, DT_TranslationSettings or DT_TranslationLog. Outgoing Journal.Email never triggers inbound translation."
+workflows:
+  - id: WF_Translate_Inbound_Incident
+    flow: A (inbound)
+    business_object: Incident
+    trigger: On create (asynchronous - the agent never waits)
+    condition: "Source = 'Email'"
+    steps:
+      - "Read DT_TranslationSettings; stop if MasterEnabled = false or AutoTranslateInbound = false or Incident not in EnabledObjectsFields"
+      - "For each enabled field with text: create DT_Translation (Status=pending, Direction=inbound, TargetLang=ServiceDeskLanguage, RequestedBy='System', SourceHash)"
+      - "Web Request DT_AutoTranslateInbound: POST /v1/detect once (longest text)"
+      - "If SourceLang = TargetLang or SourceLang not in AllowedLanguages: Status=skipped"
+      - "Else per field: Length > AsyncThresholdChars ? POST /v1/translate/async + poll GET /v1/jobs/{id} : POST /v1/translate"
+      - "Success: Status=done, TranslatedText, SourceLang, Engine"
+      - "Error branch: Status=failed, ErrorCode, ErrorMessage. Do not touch the Incident. No retry loop."
+
+  - id: WF_Translate_Inbound_ServiceReq
+    flow: A (inbound)
+    business_object: ServiceReq
+    trigger: On create (asynchronous)
+    condition: "Source = 'Email'"
+    steps: ["Same as WF_Translate_Inbound_Incident"]
+
+  - id: WF_Translate_Inbound_JournalEmail
+    flow: A (inbound)
+    business_object: Journal.Email
+    trigger: On create (asynchronous)
+    condition: "Direction = 'Incoming'   (inbound only - agent replies are Outgoing)"
+    steps:
+      - "Read settings as above; stop if Journal.Email not in EnabledObjectsFields"
+      - "If EmailBody equals the parent's Symptom (the email that created the ticket): stop - already translated"
+      - "Otherwise same steps as WF_Translate_Inbound_Incident"
+
+  - id: QA_DT_Translate
+    flow: B (on-demand)
+    business_object: Incident, ServiceReq, Journal.Email, Journal.Notes
+    trigger: Quick Action 'Translate' (agent click; role Service Desk Analyst)
+    condition: "MasterEnabled = true AND OnDemandEnabled = true"
+    steps:
+      - "Prompt: TargetLanguage (default agent PreferredLanguage) and fields"
+      - "CacheEnabled: reuse a done DT_Translation with the same ParentRecId, SourceField, TargetLang and SourceHash (no call)"
+      - "Re-translate: mark previous record Superseded = true, skip the cache"
+      - "Create DT_Translation (Status=pending, Direction=on_demand, RequestedBy=$(CurrentLoginId))"
+      - "Web Request POST /v1/translate (or async + poll above the threshold)"
+      - "Success: Status=done - shown inline under the field (Show original / Show translation) and in the Translations tab"
+      - "Error: Status=failed; message 'Translation service unavailable - original shown'; ticket untouched"
+
+  - id: QA_DT_ReplyWithTranslation
+    flow: C (outbound)
+    business_object: Incident, ServiceReq (creates Journal.Email)
+    trigger: Quick Action 'Reply with translation' or email form checkbox 'Translate before sending'
+    condition: "MasterEnabled = true AND OutboundEnabled = true"
+    steps:
+      - "Resolve target language by TargetLangFallbackOrder: requester PreferredLanguage -> ticket's detected language -> ServiceDeskLanguage (reason shown to the agent)"
+      - "Preview: Web Request POST /v1/translate (async above threshold; Send disabled until done)"
+      - "Agent may edit the translation (AllowEditTranslation) and back-translate to check meaning"
+      - "PreviewRequired = true: Save is blocked until a preview exists"
+      - "Save = Send: Journal.Email (Direction=Outgoing) with translation [+ disclaimer in target language] [+ original above/below]; Send Email via the mail relay"
+      - "Create DT_Translation (Direction=outbound, SourceText=agent original, MachineText, Edited, SentLang, RequestedBy)"
+      - "Error: dialog 'Translation unavailable. Send original text / Cancel' - both logged; a failed DT_Translation keeps the audit trail"
+
+future_options:
+  - id: WF_Retranslate_On_Update   # NOT BUILT - only if requesters may edit Subject/Description
+    trigger: "On update of Incident/ServiceReq"
+    condition: "Subject or Symptom changed (field-changed condition)"
+    steps:
+      - "Mark the current DT_Translation for that field Superseded = true"
+      - "Run the inbound steps for the changed field only"

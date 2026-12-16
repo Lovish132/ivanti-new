@@ -1,0 +1,172 @@
+# MockEngine data - used only when TRANSLATION_ENGINE=mock (offline demo).
+# Phrases are matched per sentence/line; [[PII]] stands for any PII placeholder.
+
+stopwords:
+  en: [the, and, is, are, to, of, my, i, it, not, please, with, have, this, we, you, for, can, since, after, hello, thanks, regards, works, does]
+  de: [der, die, das, und, ist, nicht, ich, mein, meine, mit, sie, wir, auch, bitte, seit, dem, den, ein, eine, auf, für, hallo, danke, grüße, freundlichen, beim, werden, wird, haben, uns, dass, oder, nach]
+  fr: [le, la, les, et, est, je, ne, pas, une, des, du, pour, avec, vous, nous, bonjour, merci, depuis, mes, mon, plus, au, ce, sur, que, qui, impossible]
+  it: [il, lo, gli, che, non, sono, una, per, con, mio, mia, buongiorno, grazie, saluti, della, dello, nel, perché, ho, è]
+  es: [el, los, las, "y", es, "no", una, del, con, por, para, hola, gracias, saludo, desde, ayer, ya, he, pero, se, quedan, necesitamos, hoy]
+  nl: [het, een, en, is, niet, ik, mijn, met, van, voor, op, kan, kunt, u, goedemorgen, groet, vriendelijke, meer, heb, nodig, vandaag, werk]
+  pt: [o, os, as, não, um, uma, com, para, olá, obrigado, meu, minha, está, desde]
+  pl: [w, i, na, się, nie, jest, z, do, dla, że, o, po, przy, proszę, ponieważ, podczas, dzień, dobry, pozdrawiam, dotyczy, wszystkich, mija, jutro]
+  sv: [och, är, inte, jag, min, mitt, med, för, på, hej, tack, hälsningar, det, som, att]
+  da: [og, er, ikke, jeg, min, mit, med, for, på, hej, tak, hilsen, det, som, at]
+  fi: [ja, "on", ei, minä, minun, kanssa, hei, kiitos, terveisin, että, se]
+
+phrases:
+  de:
+    en:
+      # --- Sample: laptop after Windows update (de) ---
+      "Laptop startet nicht nach Windows-Update": "Laptop does not start after Windows update"
+      "Hallo Service Desk,": "Hello Service Desk,"
+      "seit dem Windows-Update heute Morgen startet mein Laptop nicht mehr.": "Since the Windows update this morning, my laptop no longer starts."
+      "Der Bildschirm bleibt schwarz und die Lüfter laufen ununterbrochen.": "The screen stays black and the fans run continuously."
+      "Ich habe bereits einen Neustart versucht, aber das Problem besteht weiterhin.": "I have already tried a restart, but the problem persists."
+      "Ich habe um 14 Uhr eine wichtige Kundenpräsentation.": "I have an important customer presentation at 2 pm."
+      "Bitte rufen Sie mich unter [[PII]] an.": "Please call me at [[PII]]."
+      "Vielen Dank und freundliche Grüße": "Many thanks and kind regards"
+      "Hans Müller": "Hans Müller"
+      # --- "Test translation service" sentence ---
+      "Guten Morgen, mein Drucker funktioniert nicht.": "Good morning, my printer is not working."
+      # --- Requester reply to the translated answer (Flow C -> Flow A) ---
+      "Vielen Dank, der Laptop startet wieder.": "Thank you, the laptop starts again."
+      "Das Problem ist gelöst.": "The problem is solved."
+      # --- Sample: long ERP email (de, async path) ---
+      "Wiederkehrende Störungen im ERP-System – ausführliche Beschreibung": "Recurring disruptions in the ERP system – detailed description"
+      "Sehr geehrtes Service-Desk-Team,": "Dear Service Desk team,"
+      "ich wende mich an Sie, weil wir in der Buchhaltung seit mehreren Wochen wiederkehrende Störungen im ERP-System haben.": "I am contacting you because we in Accounting have been experiencing recurring disruptions in the ERP system for several weeks."
+      "Die Probleme treten vor allem am Monatsende auf, wenn viele Kolleginnen und Kollegen gleichzeitig Buchungen erfassen.": "The problems occur mainly at month-end, when many colleagues are entering postings at the same time."
+      "Ich möchte Ihnen den Ablauf so genau wie möglich beschreiben, damit Ihr Team die Ursache schneller finden kann.": "I would like to describe the sequence of events as precisely as possible so that your team can find the cause more quickly."
+      "Erstens wird die Anwendung beim Öffnen der Kreditorenliste extrem langsam.": "First, the application becomes extremely slow when opening the vendor list."
+      "Das Laden dauert teilweise mehr als drei Minuten, obwohl es früher nur wenige Sekunden waren.": "Loading sometimes takes more than three minutes, whereas it used to take only a few seconds."
+      "Während dieser Zeit reagiert das gesamte Fenster nicht mehr, und manchmal erscheint die Meldung, dass die Verbindung zum Server unterbrochen wurde.": "During this time the entire window stops responding, and sometimes a message appears saying that the connection to the server was interrupted."
+      "Zweitens gehen beim Speichern von Buchungen gelegentlich Daten verloren.": "Second, data is occasionally lost when saving postings."
+      "Wir erhalten keine Fehlermeldung, aber am nächsten Tag fehlen einzelne Positionen in den Berichten.": "We receive no error message, but the next day individual line items are missing from the reports."
+      "Wir haben das bisher bei mindestens zwölf Belegen festgestellt und mussten diese manuell erneut erfassen.": "So far we have noticed this on at least twelve documents and had to re-enter them manually."
+      "Drittens funktioniert der Export nach Excel nicht zuverlässig.": "Third, the export to Excel does not work reliably."
+      "Bei größeren Datenmengen bricht der Export ohne Hinweis ab, und die erzeugte Datei ist leer oder beschädigt.": "With larger data volumes the export aborts without warning, and the generated file is empty or corrupted."
+      "Das betrifft insbesondere die offenen Posten, die wir jeden Freitag an die Geschäftsleitung senden.": "This particularly affects the open items that we send to management every Friday."
+      "Zusätzlich ist uns aufgefallen, dass die Anmeldung am Morgen deutlich länger dauert als üblich.": "In addition, we have noticed that logging in in the morning takes considerably longer than usual."
+      "Einige Kolleginnen und Kollegen müssen sich mehrmals anmelden, bevor das System ihre Sitzung akzeptiert.": "Some colleagues have to log in several times before the system accepts their session."
+      "Wir wissen nicht, ob dieses Problem mit den anderen Störungen zusammenhängt, möchten es aber der Vollständigkeit halber erwähnen.": "We do not know whether this problem is related to the other disruptions, but we would like to mention it for the sake of completeness."
+      "Wir haben bereits den Browser-Cache geleert, verschiedene Rechner ausprobiert und das Problem auch aus dem Homeoffice reproduziert.": "We have already cleared the browser cache, tried different computers and also reproduced the problem from home."
+      "Das Verhalten ist überall gleich, deshalb vermuten wir, dass die Ursache auf der Serverseite liegt.": "The behaviour is the same everywhere, so we suspect the cause is on the server side."
+      "Gerne stellen wir Ihnen Screenshots und die genauen Uhrzeiten der Störungen zur Verfügung.": "We are happy to provide screenshots and the exact times of the disruptions."
+      "Da der Monatsabschluss in fünf Tagen ansteht, wäre eine schnelle Analyse sehr wichtig für uns.": "As the month-end close is due in five days, a quick analysis would be very important for us."
+      "Für Rückfragen erreichen Sie mich unter [[PII]] oder per E-Mail an [[PII]].": "For questions you can reach me at [[PII]] or by email at [[PII]]."
+      "Mit freundlichen Grüßen": "Kind regards"
+      "Anna Schmidt": "Anna Schmidt"
+      "Leitung Kreditorenbuchhaltung": "Head of Accounts Payable"
+      # --- Common phrases for ad-hoc demo emails ---
+      "Hallo,": "Hello,"
+      "Mein Drucker funktioniert nicht.": "My printer is not working."
+      "Mein Passwort ist abgelaufen.": "My password has expired."
+      "Ich kann mich nicht anmelden.": "I cannot log in."
+      "Bitte helfen Sie mir.": "Please help me."
+      "Danke!": "Thank you!"
+      "Das Problem ist weiterhin vorhanden.": "The problem still exists."
+  fr:
+    en:
+      "Impossible d'accéder à la boîte mail partagée": "Unable to access the shared mailbox"
+      "Bonjour,": "Hello,"
+      "Depuis ce matin, je n'arrive plus à ouvrir la boîte mail partagée de la comptabilité.": "Since this morning, I can no longer open the Accounting shared mailbox."
+      "Outlook affiche le message d'erreur « Accès refusé ».": "Outlook shows the error message “Access denied”."
+      "Mes collègues ont le même problème.": "My colleagues have the same problem."
+      "Nous devons envoyer les factures aux clients avant midi.": "We need to send the invoices to customers before noon."
+      "Vous pouvez me joindre au [[PII]] ou par e-mail à [[PII]].": "You can reach me at [[PII]] or by email at [[PII]]."
+      "Merci d'avance,": "Thanks in advance,"
+      "Sophie Martin": "Sophie Martin"
+      # follow-up on existing incident
+      "RE: Incident #10002 - Problème de synchronisation OneDrive": "RE: Incident #10002 - OneDrive synchronisation problem"
+      "Le problème est revenu ce matin après le redémarrage.": "The problem came back this morning after the restart."
+      "Pouvez-vous me rappeler aujourd'hui ?": "Can you call me back today?"
+      "Merci,": "Thanks,"
+      "Mon imprimante ne fonctionne pas.": "My printer is not working."
+      "Je ne peux pas me connecter.": "I cannot log in."
+  es:
+    en:
+      "La impresora de la tercera planta no imprime": "The printer on the third floor is not printing"
+      "Hola,": "Hello,"
+      "La impresora de la tercera planta no imprime desde ayer.": "The printer on the third floor has not been printing since yesterday."
+      "Los trabajos se quedan en la cola y luego desaparecen.": "Jobs stay in the queue and then disappear."
+      "Ya he reiniciado la impresora, pero no ha servido de nada.": "I have already restarted the printer, but it did not help."
+      "Necesitamos imprimir los contratos hoy.": "We need to print the contracts today."
+      "Un saludo,": "Best regards,"
+      "Carlos García": "Carlos García"
+      "No puedo iniciar sesión.": "I cannot log in."
+  nl:
+    en:
+      "Wachtwoord verlopen, kan niet inloggen op VPN": "Password expired, cannot log in to VPN"
+      "Goedemorgen,": "Good morning,"
+      "Mijn wachtwoord is verlopen en ik kan niet meer inloggen op de VPN.": "My password has expired and I can no longer log in to the VPN."
+      "Ik werk vandaag thuis en heb dringend toegang nodig tot de financiële systemen.": "I am working from home today and urgently need access to the financial systems."
+      "Kunt u mijn wachtwoord resetten?": "Could you reset my password?"
+      "Met vriendelijke groet,": "Kind regards,"
+      "Pieter de Vries": "Pieter de Vries"
+  pl:
+    en:
+      "Błąd przy zatwierdzaniu faktury w systemie SAP": "Error when approving an invoice in SAP"
+      "Dzień dobry,": "Good morning,"
+      "Podczas zatwierdzania faktury w systemie SAP pojawia się błąd „Brak uprawnień”.": "When approving an invoice in SAP, the error “Missing authorisation” appears."
+      "Problem dotyczy wszystkich faktur powyżej 10 000 EUR.": "The problem affects all invoices above EUR 10,000."
+      "Dotyczy to między innymi faktury dla konta [[PII]].": "This affects, among others, the invoice for account [[PII]]."
+      "Proszę o pilną pomoc, ponieważ termin płatności mija jutro.": "Please help urgently, as the payment deadline is tomorrow."
+      "Pozdrawiam,": "Regards,"
+      "Katarzyna Nowak": "Katarzyna Nowak"
+
+  # --- Flow C demo: agent reply (EN -> DE). Back-translation (DE -> EN) uses the automatic reverse table. ---
+  en:
+    de:
+      "Hello Hans,": "Hallo Hans,"
+      "Thank you for your message.": "Vielen Dank für Ihre Nachricht."
+      "We have reset the boot configuration of your laptop remotely.": "Wir haben die Startkonfiguration Ihres Laptops aus der Ferne zurückgesetzt."
+      "Please restart the laptop and let us know if the problem persists.": "Bitte starten Sie den Laptop neu und teilen Sie uns mit, ob das Problem weiterhin besteht."
+      "If it still does not start, we will replace the device today.": "Falls er weiterhin nicht startet, tauschen wir das Gerät noch heute aus."
+      # wording an agent may type when editing the translation (demo: back-translation)
+      "Please restart the laptop and tell us if the problem persists.": "Bitte starten Sie den Laptop neu und sagen Sie uns, ob das Problem weiterhin besteht."
+      "Kind regards": "Mit freundlichen Grüßen"
+      "Service Desk": "Service Desk"
+      # --- Flow B demo: the FR follow-up on #10002 translated to German (FR -> EN -> DE pivot) ---
+      "The problem came back this morning after the restart.": "Das Problem ist heute Morgen nach dem Neustart wieder aufgetreten."
+      "Can you call me back today?": "Können Sie mich heute zurückrufen?"
+      "Thanks,": "Danke,"
+      "Sophie Martin": "Sophie Martin"
+    # --- Flow B demo: Italian agent translates the German ticket (DE -> EN -> IT pivot) ---
+    it:
+      "Laptop does not start after Windows update": "Il portatile non si avvia dopo l'aggiornamento di Windows"
+      "Hello Service Desk,": "Salve Service Desk,"
+      "Since the Windows update this morning, my laptop no longer starts.": "Dall'aggiornamento di Windows di stamattina il mio portatile non si avvia più."
+      "The screen stays black and the fans run continuously.": "Lo schermo resta nero e le ventole girano senza sosta."
+      "I have already tried a restart, but the problem persists.": "Ho già provato a riavviare, ma il problema persiste."
+      "I have an important customer presentation at 2 pm.": "Alle 14 ho un'importante presentazione per un cliente."
+      "Please call me at [[PII]].": "Per favore mi chiami al [[PII]]."
+      "Many thanks and kind regards": "Grazie mille e cordiali saluti"
+      "Hans Müller": "Hans Müller"
+      "Thank you, the laptop starts again.": "Grazie, il portatile si avvia di nuovo."
+      "The problem is solved.": "Il problema è risolto."
+    # --- Flow B demo: other target languages for the laptop ticket (DE -> EN -> FR / ES pivot) ---
+    fr:
+      "Laptop does not start after Windows update": "L'ordinateur portable ne démarre plus après la mise à jour de Windows"
+      "Hello Service Desk,": "Bonjour Service Desk,"
+      "Since the Windows update this morning, my laptop no longer starts.": "Depuis la mise à jour de Windows ce matin, mon ordinateur portable ne démarre plus."
+      "The screen stays black and the fans run continuously.": "L'écran reste noir et les ventilateurs tournent en continu."
+      "I have already tried a restart, but the problem persists.": "J'ai déjà essayé de redémarrer, mais le problème persiste."
+      "I have an important customer presentation at 2 pm.": "J'ai une présentation client importante à 14 h."
+      "Please call me at [[PII]].": "Veuillez m'appeler au [[PII]]."
+      "Many thanks and kind regards": "Merci beaucoup et cordialement"
+      "Hans Müller": "Hans Müller"
+      "Thank you, the laptop starts again.": "Merci, l'ordinateur portable démarre à nouveau."
+      "The problem is solved.": "Le problème est résolu."
+    es:
+      "Laptop does not start after Windows update": "El portátil no arranca después de la actualización de Windows"
+      "Hello Service Desk,": "Hola, Service Desk:"
+      "Since the Windows update this morning, my laptop no longer starts.": "Desde la actualización de Windows de esta mañana, mi portátil ya no arranca."
+      "The screen stays black and the fans run continuously.": "La pantalla se queda en negro y los ventiladores funcionan sin parar."
+      "I have already tried a restart, but the problem persists.": "Ya he intentado reiniciar, pero el problema persiste."
+      "I have an important customer presentation at 2 pm.": "Tengo una presentación importante para un cliente a las 14:00."
+      "Please call me at [[PII]].": "Por favor, llámeme al [[PII]]."
+      "Many thanks and kind regards": "Muchas gracias y un cordial saludo"
+      "Hans Müller": "Hans Müller"
+      "Thank you, the laptop starts again.": "Gracias, el portátil vuelve a arrancar."
+      "The problem is solved.": "El problema está resuelto."

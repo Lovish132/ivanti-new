@@ -1,0 +1,207 @@
+# Seed data for the mock tenant (loaded once into an empty database).
+# Uses LOGICAL field names (see ivanti_mapping.yaml).
+
+employees:
+  - {key: hans, display_name: Hans Müller, first_name: Hans, last_name: Müller, email: hans.mueller@demo-company.example, phone: "+49 170 1234567", department: Sales DACH, preferred_language: de, status: Active, roles: "Self-Service"}
+  - {key: anna, display_name: Anna Schmidt, first_name: Anna, last_name: Schmidt, email: anna.schmidt@demo-company.example, phone: "+49 89 4567 8910", department: Accounts Payable, preferred_language: de, status: Active, roles: "Self-Service"}
+  - {key: sophie, display_name: Sophie Martin, first_name: Sophie, last_name: Martin, email: sophie.martin@demo-company.example, phone: "+33 6 12 34 56 78", department: Finance France, preferred_language: fr, status: Active, roles: "Self-Service"}
+  - {key: carlos, display_name: Carlos García, first_name: Carlos, last_name: García, email: carlos.garcia@demo-company.example, phone: "+34 612 345 678", department: Legal Iberia, preferred_language: es, status: Active, roles: "Self-Service"}
+  - {key: pieter, display_name: Pieter de Vries, first_name: Pieter, last_name: de Vries, email: pieter.devries@demo-company.example, phone: "+31 6 1234 5678", department: Controlling Benelux, preferred_language: nl, status: Active, roles: "Self-Service"}
+  - {key: katarzyna, display_name: Katarzyna Nowak, first_name: Katarzyna, last_name: Nowak, email: katarzyna.nowak@demo-company.example, phone: "+48 601 234 567", department: Shared Services Kraków, preferred_language: pl, status: Active, roles: "Self-Service"}
+  - {key: giulia, display_name: Giulia Rossi, first_name: Giulia, last_name: Rossi, email: giulia.rossi@demo-company.example, phone: "+39 333 123 4567", department: Marketing Italia, preferred_language: it, status: Active, roles: "Self-Service"}
+  - {key: emma, display_name: Emma Johnson, first_name: Emma, last_name: Johnson, email: emma.johnson@demo-company.example, phone: "+44 7700 900123", department: HR UK, preferred_language: en, status: Active, roles: "Self-Service"}
+  # --- Service desk staff (agents). Roles drive which quick actions are visible. ---
+  - {key: sd_agent, display_name: Service Desk, first_name: Service, last_name: Desk, email: servicedesk.agent@demo-company.example, department: IT Service Desk, preferred_language: en, status: Active, is_agent: true, roles: "Service Desk Analyst,Admin"}
+  - {key: anna_k, display_name: Anna Keller, first_name: Anna, last_name: Keller, email: anna.keller@demo-company.example, department: IT Service Desk, preferred_language: de, status: Active, is_agent: true, roles: "Service Desk Analyst"}
+  - {key: marco, display_name: Marco Bianchi, first_name: Marco, last_name: Bianchi, email: marco.bianchi@demo-company.example, department: IT Service Desk, preferred_language: it, status: Active, is_agent: true, roles: "Service Desk Analyst"}
+  - {key: admin, display_name: Alex Admin, first_name: Alex, last_name: Admin, email: itsm.admin@demo-company.example, department: IT Operations, preferred_language: en, status: Active, is_agent: false, roles: "Admin"}
+
+contacts:
+  - {key: lars, display_name: Lars Andersson, first_name: Lars, last_name: Andersson, email: lars.andersson@nordic-partner.example, phone: "+46 70 123 45 67", company: Nordic Partner AB, preferred_language: sv}
+  - {key: joao, display_name: João Silva, first_name: João, last_name: Silva, email: joao.silva@iberia-supplier.example, phone: "+351 912 345 678", company: Iberia Supplier Lda, preferred_language: pt}
+
+# Historical tickets (with already-completed translations) in it, fr, en, de.
+incidents:
+  - number: 10001
+    customer: giulia
+    status: Active
+    priority: "3"
+    category: Hardware
+    service: Workplace Devices
+    owner_team: Service Desk
+    owner: Mark Evans
+    source: Email
+    days_ago: 3
+    subject: "Monitor esterno non rilevato"
+    symptom: "Buongiorno,\n\nda ieri il mio monitor esterno non viene più rilevato dal portatile.\nHo già provato un altro cavo HDMI.\n\nGrazie,\nGiulia Rossi"
+    translations:
+      - {field: subject, source_lang: it, text: "External monitor not detected"}
+      - {field: symptom, source_lang: it, text: "Good morning,\n\nsince yesterday my external monitor is no longer detected by the laptop.\nI have already tried another HDMI cable.\n\nThanks,\nGiulia Rossi"}
+    notes:
+      - {subject: "Troubleshooting", body: "Asked user to update the docking station firmware. Waiting for feedback.", created_by: Mark Evans}
+
+  - number: 10002
+    customer: sophie
+    status: Waiting for Customer
+    priority: "2"
+    category: Software
+    service: Microsoft 365
+    owner_team: Workplace Support
+    owner: Priya Nair
+    source: Email
+    days_ago: 2
+    subject: "Problème de synchronisation OneDrive"
+    symptom: "Bonjour,\n\nOneDrive ne synchronise plus mes fichiers depuis lundi.\nL'icône affiche une croix rouge.\n\nCordialement,\nSophie Martin"
+    translations:
+      - {field: subject, source_lang: fr, text: "OneDrive synchronisation problem"}
+      - {field: symptom, source_lang: fr, text: "Hello,\n\nOneDrive has not been syncing my files since Monday.\nThe icon shows a red cross.\n\nKind regards,\nSophie Martin"}
+    notes:
+      - {subject: "Remote session", body: "Reset OneDrive client via remote session. Asked user to confirm sync works.", created_by: Priya Nair}
+
+  - number: 10003
+    customer: emma
+    status: Active
+    priority: "3"
+    category: Software
+    service: Microsoft 365
+    owner_team: Service Desk
+    owner: Mark Evans
+    source: Email
+    days_ago: 1
+    subject: "Teams keeps crashing on startup"
+    symptom: "Hi team,\n\nMicrosoft Teams crashes every time I start it since yesterday's update.\nI have already cleared the cache.\n\nThanks,\nEmma"
+    translations:
+      - {field: subject, source_lang: en, skipped: true}
+      - {field: symptom, source_lang: en, skipped: true}
+
+service_requests:
+  - number: 20001
+    customer: hans
+    status: Submitted
+    priority: Medium
+    service: Hardware Request
+    owner_team: Workplace Support
+    owner: Priya Nair
+    source: Email
+    days_ago: 4
+    subject: "Zweiter Monitor für meinen Arbeitsplatz"
+    symptom: "Hallo,\n\nich benötige einen zweiten Monitor für meinen Arbeitsplatz im Büro München.\n\nDanke,\nHans Müller"
+    translations:
+      - {field: subject, source_lang: de, text: "Second monitor for my workstation"}
+      - {field: symptom, source_lang: de, text: "Hello,\n\nI need a second monitor for my workstation in the Munich office.\n\nThanks,\nHans Müller"}
+
+# Requester mailbox simulator - ready-made emails
+sample_emails:
+  - id: de-laptop
+    label: "DE · Laptop startet nicht"
+    from: hans
+    subject: "Laptop startet nicht nach Windows-Update"
+    body: |-
+      Hallo Service Desk,
+
+      seit dem Windows-Update heute Morgen startet mein Laptop nicht mehr.
+      Der Bildschirm bleibt schwarz und die Lüfter laufen ununterbrochen.
+      Ich habe bereits einen Neustart versucht, aber das Problem besteht weiterhin.
+      Ich habe um 14 Uhr eine wichtige Kundenpräsentation.
+      Bitte rufen Sie mich unter +49 170 1234567 an.
+
+      Vielen Dank und freundliche Grüße
+      Hans Müller
+
+  - id: fr-mailbox
+    label: "FR · Boîte mail partagée"
+    from: sophie
+    subject: "Impossible d'accéder à la boîte mail partagée"
+    body: |-
+      Bonjour,
+
+      Depuis ce matin, je n'arrive plus à ouvrir la boîte mail partagée de la comptabilité.
+      Outlook affiche le message d'erreur « Accès refusé ».
+      Mes collègues ont le même problème.
+      Nous devons envoyer les factures aux clients avant midi.
+      Vous pouvez me joindre au +33 6 12 34 56 78 ou par e-mail à sophie.martin@demo-company.example.
+
+      Merci d'avance,
+      Sophie Martin
+
+  - id: fr-followup
+    label: "FR · Follow-up on Incident #10002"
+    from: sophie
+    subject: "RE: Incident #10002 - Problème de synchronisation OneDrive"
+    body: |-
+      Bonjour,
+
+      Le problème est revenu ce matin après le redémarrage.
+      Pouvez-vous me rappeler aujourd'hui ?
+
+      Merci,
+      Sophie Martin
+
+  - id: es-printer
+    label: "ES · Impresora"
+    from: carlos
+    subject: "La impresora de la tercera planta no imprime"
+    body: |-
+      Hola,
+
+      La impresora de la tercera planta no imprime desde ayer.
+      Los trabajos se quedan en la cola y luego desaparecen.
+      Ya he reiniciado la impresora, pero no ha servido de nada.
+      Necesitamos imprimir los contratos hoy.
+
+      Un saludo,
+      Carlos García
+
+  - id: nl-vpn
+    label: "NL · Wachtwoord / VPN"
+    from: pieter
+    subject: "Wachtwoord verlopen, kan niet inloggen op VPN"
+    body: |-
+      Goedemorgen,
+
+      Mijn wachtwoord is verlopen en ik kan niet meer inloggen op de VPN.
+      Ik werk vandaag thuis en heb dringend toegang nodig tot de financiële systemen.
+      Kunt u mijn wachtwoord resetten?
+
+      Met vriendelijke groet,
+      Pieter de Vries
+
+  - id: pl-sap
+    label: "PL · Błąd SAP"
+    from: katarzyna
+    subject: "Błąd przy zatwierdzaniu faktury w systemie SAP"
+    body: |-
+      Dzień dobry,
+
+      Podczas zatwierdzania faktury w systemie SAP pojawia się błąd „Brak uprawnień”.
+      Problem dotyczy wszystkich faktur powyżej 10 000 EUR.
+      Dotyczy to między innymi faktury dla konta PL61 1090 1014 0000 0712 1981 2874.
+      Proszę o pilną pomoc, ponieważ termin płatności mija jutro.
+
+      Pozdrawiam,
+      Katarzyna Nowak
+
+  - id: de-long
+    label: "DE · Long email (async path)"
+    from: anna
+    subject: "Wiederkehrende Störungen im ERP-System – ausführliche Beschreibung"
+    body: |-
+      Sehr geehrtes Service-Desk-Team,
+
+      ich wende mich an Sie, weil wir in der Buchhaltung seit mehreren Wochen wiederkehrende Störungen im ERP-System haben. Die Probleme treten vor allem am Monatsende auf, wenn viele Kolleginnen und Kollegen gleichzeitig Buchungen erfassen. Ich möchte Ihnen den Ablauf so genau wie möglich beschreiben, damit Ihr Team die Ursache schneller finden kann.
+
+      Erstens wird die Anwendung beim Öffnen der Kreditorenliste extrem langsam. Das Laden dauert teilweise mehr als drei Minuten, obwohl es früher nur wenige Sekunden waren. Während dieser Zeit reagiert das gesamte Fenster nicht mehr, und manchmal erscheint die Meldung, dass die Verbindung zum Server unterbrochen wurde.
+
+      Zweitens gehen beim Speichern von Buchungen gelegentlich Daten verloren. Wir erhalten keine Fehlermeldung, aber am nächsten Tag fehlen einzelne Positionen in den Berichten. Wir haben das bisher bei mindestens zwölf Belegen festgestellt und mussten diese manuell erneut erfassen.
+
+      Drittens funktioniert der Export nach Excel nicht zuverlässig. Bei größeren Datenmengen bricht der Export ohne Hinweis ab, und die erzeugte Datei ist leer oder beschädigt. Das betrifft insbesondere die offenen Posten, die wir jeden Freitag an die Geschäftsleitung senden.
+
+      Zusätzlich ist uns aufgefallen, dass die Anmeldung am Morgen deutlich länger dauert als üblich. Einige Kolleginnen und Kollegen müssen sich mehrmals anmelden, bevor das System ihre Sitzung akzeptiert. Wir wissen nicht, ob dieses Problem mit den anderen Störungen zusammenhängt, möchten es aber der Vollständigkeit halber erwähnen.
+
+      Wir haben bereits den Browser-Cache geleert, verschiedene Rechner ausprobiert und das Problem auch aus dem Homeoffice reproduziert. Das Verhalten ist überall gleich, deshalb vermuten wir, dass die Ursache auf der Serverseite liegt. Gerne stellen wir Ihnen Screenshots und die genauen Uhrzeiten der Störungen zur Verfügung.
+
+      Da der Monatsabschluss in fünf Tagen ansteht, wäre eine schnelle Analyse sehr wichtig für uns. Für Rückfragen erreichen Sie mich unter +49 89 4567 8910 oder per E-Mail an anna.schmidt@demo-company.example.
+
+      Mit freundlichen Grüßen
+      Anna Schmidt
+      Leitung Kreditorenbuchhaltung

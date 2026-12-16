@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requester Mailbox (Simulator)</title>
+  <!-- Favicon: Kansoft logo (source: https://kansoftware.com/favicon.*) -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" href="img/favicon.ico" sizes="48x48">
+  <link rel="stylesheet" href="css/console.css">
+  <link rel="stylesheet" href="css/mailbox.css">
+</head>
+<body class="mail">
+  <header class="mailbar">
+    <div class="apps">⋮⋮⋮</div>
+    <div class="brand">Mail <small>requester mailbox simulator</small></div>
+    <div class="spacer"></div>
+    <a href="console.html" target="_blank" rel="noopener">Open ITSM Console ↗</a>
+  </header>
+  <div class="mail-shell">
+    <aside class="folders">
+      <button class="btn primary newmail" id="newMail">✉ New mail</button>
+      <div class="fgroup">Folders</div>
+      <div class="folder" id="fInbox" data-f="inbox">📥 Inbox <span class="cnt" id="inboxCount">0</span></div>
+      <div class="folder sel" id="fDrafts" data-f="compose">📝 Drafts</div>
+      <div class="folder" data-f="compose">📤 Sent Items <span class="cnt" id="sentCount">0</span></div>
+      <div class="fgroup">Sample emails</div>
+      <div id="samples"></div>
+    </aside>
+
+    <main class="inbox" id="inboxPane" hidden>
+      <div class="compose-bar"><b>Inbox</b> <span class="muted" id="inboxWho"></span><span class="spacer"></span>
+        <button class="btn ghost" id="inboxRefresh">⟳ Refresh</button></div>
+      <div class="in-list" id="inList"><div class="muted" style="padding:12px">Loading…</div></div>
+      <div class="in-read" id="inRead"></div>
+    </main>
+
+    <main class="compose" id="composePane">
+      <div class="compose-bar">
+        <button class="btn primary" id="send">➤ Send</button>
+        <button class="btn ghost" id="discard">🗑 Discard</button>
+        <span class="muted" id="draftInfo"></span>
+      </div>
+      <div class="hdr-row"><label>From</label><select id="from" class="inp" title="You are this requester. The Inbox shows mail sent to this address."></select></div>
+      <div class="hdr-row"><label>To</label><input id="to" class="inp"></div>
+      <div class="hdr-row"><label>Subject</label><input id="subject" class="inp" placeholder="Add a subject (use “Incident #10002” to reply to an existing ticket)"></div>
+      <textarea id="body" class="body" placeholder="Type your message…"></textarea>
+      <div class="sent-list" id="sent"></div>
+    </main>
+
+    <aside class="listener">
+      <div class="l-head">⚙ Email Listener: processing log</div>
+      <div class="l-sub">Same steps the ITSM Email Listener performs, shown live.</div>
+      <ol class="steps" id="steps"><li class="muted idle">Send an email to see it processed.</li></ol>
+      <div id="outcome"></div>
+    </aside>
+  </div>
+  <script src="js/common.js"></script>
+  <script src="js/mailbox.js"></script>
+</body>
+</html>

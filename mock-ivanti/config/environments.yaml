@@ -1,0 +1,56 @@
+# =============================================================================
+# Per-environment connections - mirrors what the client configures in each Ivanti tenant.
+#
+#  * wsc    = Ivanti "Web Service Connection" used for ALL calls to the translation service
+#  * ivanti = how this app reaches the Ivanti tenant (IvantiClient)
+#
+# Go-live overrides: for the ACTIVE environment (APP_ENV), these env vars, when
+# set and non-empty, override the values below:
+#   IVANTI_MODE, IVANTI_BASE_URL, IVANTI_API_KEY, IVANTI_TENANT,
+#   WSC_BASE_URL, WSC_API_KEY, WSC_TIMEOUT_SECONDS
+# =============================================================================
+
+active: ${APP_ENV:Dev}
+
+environments:
+  Dev:
+    wsc:
+      name: WSC_Translation_Dev
+      base_url: ${WSC_BASE_URL_DEV:http://localhost:8080}
+      auth_header: ${WSC_AUTH_HEADER_DEV:X-API-Key}
+      api_key: ${WSC_API_KEY_DEV:dev-ts-key-change-me}
+      timeout_seconds: ${WSC_TIMEOUT_SECONDS_DEV:15}
+      retries: ${WSC_RETRIES_DEV:1}
+    ivanti:
+      mode: ${IVANTI_MODE_DEV:mock}                       # mock | real
+      base_url: ${IVANTI_BASE_URL_DEV:http://localhost:8090}
+      api_key: ${IVANTI_API_KEY_DEV:mock-ivanti-key-change-me}
+      tenant: ${IVANTI_TENANT_DEV:client-dev.ivanticloud.com}   # VERIFY IN TENANT
+
+  UAT:
+    wsc:
+      name: WSC_Translation_UAT
+      base_url: ${WSC_BASE_URL_UAT:https://translation-uat.client.internal}
+      auth_header: ${WSC_AUTH_HEADER_UAT:X-API-Key}
+      api_key: ${WSC_API_KEY_UAT:}
+      timeout_seconds: ${WSC_TIMEOUT_SECONDS_UAT:15}
+      retries: ${WSC_RETRIES_UAT:1}
+    ivanti:
+      mode: ${IVANTI_MODE_UAT:real}
+      base_url: ${IVANTI_BASE_URL_UAT:https://client-uat.ivanticloud.com}
+      api_key: ${IVANTI_API_KEY_UAT:}
+      tenant: ${IVANTI_TENANT_UAT:client-uat.ivanticloud.com}   # VERIFY IN TENANT
+
+  Prod:
+    wsc:
+      name: WSC_Translation_Prod
+      base_url: ${WSC_BASE_URL_PROD:https://translation.client.internal}
+      auth_header: ${WSC_AUTH_HEADER_PROD:X-API-Key}
+      api_key: ${WSC_API_KEY_PROD:}
+      timeout_seconds: ${WSC_TIMEOUT_SECONDS_PROD:10}
+      retries: ${WSC_RETRIES_PROD:1}
+    ivanti:
+      mode: ${IVANTI_MODE_PROD:real}
+      base_url: ${IVANTI_BASE_URL_PROD:https://client.ivanticloud.com}
+      api_key: ${IVANTI_API_KEY_PROD:}
+      tenant: ${IVANTI_TENANT_PROD:client.ivanticloud.com}      # VERIFY IN TENANT

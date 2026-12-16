@@ -1,0 +1,1248 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Translation Service",
+    "description": "Language detection and translation for ITSM tickets. Pipeline: detect -> mask PII -> translate -> unmask. Authenticate with the `X-API-Key` header. Text is never logged.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/detect": {
+      "post": {
+        "tags": [
+          "translation"
+        ],
+        "summary": "Detect the language of a text",
+        "operationId": "detect_v1_detect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_MISSING_KEY: X-API-Key header missing | AUTH_INVALID_KEY: X-API-Key not recognised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_ERROR: Request body invalid | DETECTION_FAILED: Language could not be detected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ENGINE_NOT_CONFIGURED: Active engine has no credentials/config | ENGINE_UNAVAILABLE: Engine unreachable, throttled or 5xx",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "ENGINE_AUTH_FAILED: Engine rejected the service credentials | ENGINE_ERROR: Engine returned an unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "ENGINE_TIMEOUT: Engine did not answer within the timeout | REQUEST_TIMEOUT: Overall request timeout reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/translate": {
+      "post": {
+        "tags": [
+          "translation"
+        ],
+        "summary": "Translate text synchronously (up to limits.sync_max_chars)",
+        "operationId": "translate_v1_translate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_MISSING_KEY: X-API-Key header missing | AUTH_INVALID_KEY: X-API-Key not recognised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_ERROR: Request body invalid | DETECTION_FAILED: Language could not be detected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UNSUPPORTED_LANGUAGE: Source or target language not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "TEXT_TOO_LONG: Text exceeds the sync/async limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ENGINE_NOT_CONFIGURED: Active engine has no credentials/config | ENGINE_UNAVAILABLE: Engine unreachable, throttled or 5xx",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "ENGINE_AUTH_FAILED: Engine rejected the service credentials | ENGINE_ERROR: Engine returned an unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "ENGINE_TIMEOUT: Engine did not answer within the timeout | REQUEST_TIMEOUT: Overall request timeout reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/translate/async": {
+      "post": {
+        "tags": [
+          "translation"
+        ],
+        "summary": "Queue a long translation; poll GET /v1/jobs/{job_id}",
+        "operationId": "translate_async_v1_translate_async_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_MISSING_KEY: X-API-Key header missing | AUTH_INVALID_KEY: X-API-Key not recognised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_ERROR: Request body invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UNSUPPORTED_LANGUAGE: Source or target language not enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "TEXT_TOO_LONG: Text exceeds the sync/async limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "translation"
+        ],
+        "summary": "Get async job status/result",
+        "operationId": "get_job_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_MISSING_KEY: X-API-Key header missing | AUTH_INVALID_KEY: X-API-Key not recognised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_ERROR: Request body invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "JOB_NOT_FOUND: Async job id unknown or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/languages": {
+      "get": {
+        "tags": [
+          "translation"
+        ],
+        "summary": "Enabled languages",
+        "operationId": "languages_v1_languages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Liveness + engine configuration",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/engine": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Current engine and credentials (keys masked)",
+        "operationId": "get_engine_admin_engine_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineSettingsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Change engine / credentials; applied immediately and saved across restarts",
+        "operationId": "put_engine_admin_engine_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineSettingsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/engine/reset": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Forget admin changes and use the .env / service.yaml values again",
+        "operationId": "reset_engine_admin_engine_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineSettingsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AzureIn": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "minLength": 8,
+            "title": "Endpoint"
+          },
+          "region": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Region"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "New key. Omit or leave empty to keep the current key."
+          },
+          "clear_key": {
+            "type": "boolean",
+            "title": "Clear Key",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "region"
+        ],
+        "title": "AzureIn"
+      },
+      "AzureView": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "title": "Endpoint"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "key_masked": {
+            "type": "string",
+            "title": "Key Masked"
+          },
+          "key_set": {
+            "type": "boolean",
+            "title": "Key Set"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "region",
+          "key_masked",
+          "key_set",
+          "configured"
+        ],
+        "title": "AzureView"
+      },
+      "DetectRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text",
+            "description": "Text whose language should be detected."
+          },
+          "client_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ref",
+            "description": "Caller correlation id (e.g. Ivanti RecId). Logged; never the text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "DetectRequest",
+        "examples": [
+          {
+            "client_ref": "INC-10045",
+            "text": "Mein Laptop startet nicht mehr."
+          }
+        ]
+      },
+      "DetectResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "examples": [
+              "de"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "supported": {
+            "type": "boolean",
+            "title": "Supported",
+            "description": "True if the language is in the enabled list."
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "language",
+          "confidence",
+          "supported",
+          "engine"
+        ],
+        "title": "DetectResponse"
+      },
+      "EngineSettingsIn": {
+        "properties": {
+          "active": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "azure",
+              "grok"
+            ],
+            "title": "Active"
+          },
+          "azure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AzureIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grok": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrokIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "title": "EngineSettingsIn"
+      },
+      "EngineSettingsView": {
+        "properties": {
+          "active": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "azure",
+              "grok"
+            ],
+            "title": "Active"
+          },
+          "active_configured": {
+            "type": "boolean",
+            "title": "Active Configured"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "env"
+            ],
+            "title": "Source",
+            "description": "admin = saved from the admin page, env = .env / service.yaml"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "mock": {
+            "$ref": "#/components/schemas/MockView"
+          },
+          "azure": {
+            "$ref": "#/components/schemas/AzureView"
+          },
+          "grok": {
+            "$ref": "#/components/schemas/GrokView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "active_configured",
+          "source",
+          "mock",
+          "azure",
+          "grok"
+        ],
+        "title": "EngineSettingsView"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "ENGINE_TIMEOUT"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "retryable": {
+            "type": "boolean",
+            "title": "Retryable"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "GrokIn": {
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "minLength": 8,
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model"
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "New key. Omit or leave empty to keep the current key."
+          },
+          "clear_key": {
+            "type": "boolean",
+            "title": "Clear Key",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_url",
+          "model"
+        ],
+        "title": "GrokIn"
+      },
+      "GrokView": {
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "api_key_masked": {
+            "type": "string",
+            "title": "Api Key Masked"
+          },
+          "api_key_set": {
+            "type": "boolean",
+            "title": "Api Key Set"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_url",
+          "model",
+          "api_key_masked",
+          "api_key_set",
+          "configured"
+        ],
+        "title": "GrokView"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "engine_configured": {
+            "type": "boolean",
+            "title": "Engine Configured"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "engine",
+          "engine_configured",
+          "languages"
+        ],
+        "title": "HealthResponse"
+      },
+      "JobAccepted": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "poll_url": {
+            "type": "string",
+            "title": "Poll Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "poll_url"
+        ],
+        "title": "JobAccepted"
+      },
+      "JobResponse": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranslateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobResponse"
+      },
+      "LanguagesResponse": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "languages"
+        ],
+        "title": "LanguagesResponse"
+      },
+      "MockView": {
+        "properties": {
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "latency_ms"
+        ],
+        "title": "MockView"
+      },
+      "TranslateRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "target_lang": {
+            "type": "string",
+            "maxLength": 5,
+            "minLength": 2,
+            "title": "Target Lang",
+            "examples": [
+              "en"
+            ]
+          },
+          "source_lang": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Lang",
+            "description": "Omit to auto-detect."
+          },
+          "mask_pii": {
+            "type": "boolean",
+            "title": "Mask Pii",
+            "description": "Mask emails/phones/IBANs before the engine sees the text.",
+            "default": true
+          },
+          "client_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Ref",
+            "description": "Caller correlation id (e.g. RecId). Logged; never the text."
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inbound",
+                  "on_demand",
+                  "outbound"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction",
+            "description": "Which flow is calling: inbound (A), on_demand (B), outbound (C). Logged only."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "Caller-supplied request id; echoed back. The X-Request-ID header takes precedence."
+          },
+          "back_translate": {
+            "type": "boolean",
+            "title": "Back Translate",
+            "description": "Also translate the result back into the source language (to check meaning before sending).",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "target_lang"
+        ],
+        "title": "TranslateRequest",
+        "examples": [
+          {
+            "client_ref": "Journal.Email:7F3A...",
+            "target_lang": "en",
+            "text": "Bitte rufen Sie mich unter +49 170 1234567 an."
+          }
+        ]
+      },
+      "TranslateResponse": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "source_lang": {
+            "type": "string",
+            "title": "Source Lang"
+          },
+          "target_lang": {
+            "type": "string",
+            "title": "Target Lang"
+          },
+          "detected": {
+            "type": "boolean",
+            "title": "Detected",
+            "description": "True if source_lang was auto-detected."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "translated_text": {
+            "type": "string",
+            "title": "Translated Text"
+          },
+          "skipped": {
+            "type": "boolean",
+            "title": "Skipped",
+            "description": "True if source == target; text returned unchanged."
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "char_count": {
+            "type": "integer",
+            "title": "Char Count"
+          },
+          "pii_masked": {
+            "type": "integer",
+            "title": "Pii Masked",
+            "description": "Number of PII values masked before translation."
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inbound",
+                  "on_demand",
+                  "outbound"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "back_translated_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back Translated Text",
+            "description": "Present when back_translate=true: the translation rendered back into source_lang."
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "source_lang",
+          "target_lang",
+          "detected",
+          "translated_text",
+          "skipped",
+          "engine",
+          "char_count",
+          "pii_masked",
+          "latency_ms"
+        ],
+        "title": "TranslateResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local / demo"
+    }
+  ]
+}

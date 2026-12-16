@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/
+*.log
+.env.*
+!.env.example
+.pytest_cache/
+# Local Mailpit (Windows); on Render render-build.sh downloads the Linux build into bin/
+/mailpit/
+/mailpit.zip
+/bin/

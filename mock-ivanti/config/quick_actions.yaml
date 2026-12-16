@@ -1,0 +1,161 @@
+# =============================================================================
+# Quick Action definitions - what the client's Ivanti admin builds in the tenant.
+# Shown read-only on Configure -> Quick Actions; "Export as JSON" downloads this.
+# Expressions use the ITSM expression syntax $(Field). Every name: VERIFY IN TENANT.
+# The Web Service Connection (WSC_Translation_<Env>) supplies base URL, auth
+# header and timeout; the quick action only adds the path and the body.
+# =============================================================================
+version: 1
+quick_actions:
+  - id: DT_Translate
+    label: Translate
+    category: Translation
+    flow: B (on-demand)
+    business_objects: [Incident, ServiceReq, Journal.Email, Journal.Notes]
+    placement: ["Form toolbar (Incident, ServiceReq)", "Activity History item icon (Journal.Email, Journal.Notes)"]
+    roles: [Service Desk Analyst]
+    visible_when: "$(DT_TranslationSettings.MasterEnabled) = true AND $(DT_TranslationSettings.OnDemandEnabled) = true"
+    prompts:
+      - {name: TargetLanguage, type: Validated list (ISO 639-1), default: "$(CurrentUser.PreferredLanguage) else $(DT_TranslationSettings.ServiceDeskLanguage)",
+         list: "$(DT_TranslationSettings.AllowedLanguages)"}
+      - {name: Fields, type: Checkboxes, options: [Subject, Symptom, selected Journal entry body]}
+    steps:
+      - name: Reuse existing translation (cache)
+        type: Search
+        condition: "$(DT_TranslationSettings.CacheEnabled) = true"
+        search: "DT_Translation where ParentRecId = $(RecId) and SourceField = <field> and TargetLang = $(Prompt.TargetLanguage) and SourceHash = $(Hash(<field>)) and Status = 'done' and Superseded = false"
+        on_found: show the found record - no web request
+      - name: Translate (one call per selected field)
+        type: Web Request
+        web_service_connection: "WSC_Translation_$(Environment)"
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/translate"
+        url_when_long_text: "$(WSC.BaseUrl)/v1/translate/async  (when Length(<field>) > $(DT_TranslationSettings.AsyncThresholdChars); then poll GET /v1/jobs/{job_id})"
+        headers:
+          "$(WSC.AuthHeader)": "$(WSC.ApiKey)   (stored encrypted in the WSC)"
+          Content-Type: application/json
+        timeout_seconds: "$(DT_TranslationSettings.RequestTimeoutSeconds)"
+        body_template: |
+          {
+            "text": "$(Symptom)",
+            "target_lang": "$(Prompt.TargetLanguage)",
+            "source_lang": null,
+            "client_ref": "Incident.Symptom:$(RecId)",
+            "direction": "on_demand"
+          }
+        response_mapping:
+          target: new DT_Translation record
+          fields:
+            ParentObject: "'Incident'"
+            ParentRecId: "$(RecId)"
+            SourceField: "'Symptom'"
+            SourceLang: "$response.source_lang"
+            TargetLang: "$response.target_lang"
+            TranslatedText: "$response.translated_text"
+            Engine: "$response.engine"
+            CharCount: "$response.char_count"
+            Direction: "'on_demand'"
+            Status: "'done'"
+            RequestedBy: "$(CurrentLoginId)"
+            SourceHash: "$(Hash(Symptom))"
+        on_error:
+          target: new DT_Translation record
+          fields: {Status: "'failed'", ErrorCode: "$response.error.code", ErrorMessage: "$response.error.message", Direction: "'on_demand'", RequestedBy: "$(CurrentLoginId)"}
+          message_to_agent: "Translation service unavailable - original shown"
+      - name: Re-translate (button on the Translations tab)
+        type: Update Object
+        action: "set Superseded = true on the previous DT_Translation, then run 'Translate' without the cache step"
+
+  - id: DT_ReplyWithTranslation
+    label: Reply with translation
+    category: Translation
+    flow: C (outbound)
+    business_objects: [Incident, ServiceReq]
+    placement: ["Form toolbar", "Email form checkbox 'Translate before sending' (Journal.Email.TranslateBeforeSend)"]
+    roles: [Service Desk Analyst]
+    visible_when: "$(DT_TranslationSettings.MasterEnabled) = true AND $(DT_TranslationSettings.OutboundEnabled) = true"
+    opens: Email form (Reply) with TranslateBeforeSend = true
+    target_language:
+      expression: "first non-empty of $(DT_TranslationSettings.TargetLangFallbackOrder)"
+      steps:
+        requester_profile: "$(ProfileLink.PreferredLanguage)  (Employee or Contact)"
+        ticket_detected: "SourceLang of the ticket's inbound DT_Translation records"
+        service_desk: "$(DT_TranslationSettings.ServiceDeskLanguage)"
+    steps:
+      - name: Preview translation
+        type: Web Request
+        web_service_connection: "WSC_Translation_$(Environment)"
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/translate"
+        url_when_long_text: "$(WSC.BaseUrl)/v1/translate/async + poll GET /v1/jobs/{job_id}; Send stays disabled until done"
+        headers:
+          "$(WSC.AuthHeader)": "$(WSC.ApiKey)"
+          Content-Type: application/json
+        body_template: |
+          {
+            "text": "$(EmailBody)",
+            "target_lang": "$(Form.TargetLanguage)",
+            "source_lang": null,
+            "client_ref": "Journal.Email:$(ParentLink_RecID)",
+            "direction": "outbound"
+          }
+        response_mapping:
+          target: email form (not saved yet)
+          fields:
+            Form.TranslatedText: "$response.translated_text   (editable when AllowEditTranslation = true)"
+            Form.MachineText: "$response.translated_text"
+            Form.SourceLang: "$response.source_lang"
+            Form.Engine: "$response.engine"
+      - name: Back-translate (optional button)
+        type: Web Request
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/translate"
+        body_template: |
+          {
+            "text": "$(Form.TranslatedText)",
+            "source_lang": "$(Form.TargetLanguage)",
+            "target_lang": "$(Form.SourceLang)",
+            "direction": "outbound"
+          }
+        response_mapping: {Form.BackTranslation: "$response.translated_text"}
+      - name: Save = Send
+        type: Composite (Create Object + Send Email)
+        creates:
+          Journal.Email: {Direction: "'Outgoing'", EmailBody: "translation [+ disclaimer] [+ original above/below]", TranslateBeforeSend: "true", SendStatus: "'Sent' | 'Failed'"}
+          DT_Translation: {ParentObject: "'Journal.Email'", ParentRecId: "$(NewJournal.RecId)", SourceField: "'EmailBody'", Direction: "'outbound'",
+                           SourceText: "$(Form.OriginalText)", MachineText: "$(Form.MachineText)", TranslatedText: "$(Form.TranslatedText)",
+                           Edited: "$(Form.TranslatedText) != $(Form.MachineText)", SentLang: "$(Form.TargetLanguage)", RequestedBy: "$(CurrentLoginId)"}
+        on_translation_error: 'dialog "Translation unavailable. Send original text / Cancel" - both logged; DT_Translation Status=failed kept'
+
+  - id: DT_AutoTranslateInbound
+    label: Auto-translate inbound (workflow web request)
+    category: Translation
+    flow: A (inbound)
+    business_objects: [Incident, ServiceReq, Journal.Email]
+    placement: ["Not on the toolbar - called by the on-create workflows"]
+    roles: [System (workflow)]
+    visible_when: "$(DT_TranslationSettings.MasterEnabled) = true AND $(DT_TranslationSettings.AutoTranslateInbound) = true"
+    steps:
+      - name: Detect language (once per message)
+        type: Web Request
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/detect"
+        body_template: |
+          {"text": "$(Symptom)", "client_ref": "$(RecId)"}
+        response_mapping: {Variable.SourceLang: "$response.language"}
+      - name: Translate each enabled field
+        type: Web Request
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/translate   (or /v1/translate/async above AsyncThresholdChars)"
+        body_template: |
+          {
+            "text": "$(Subject)",
+            "target_lang": "$(DT_TranslationSettings.ServiceDeskLanguage)",
+            "source_lang": "$(Variable.SourceLang)",
+            "client_ref": "Incident.Subject:$(RecId)",
+            "direction": "inbound"
+          }
+        response_mapping:
+          target: update the pending DT_Translation record
+          fields: {Status: "'done'", TranslatedText: "$response.translated_text", SourceLang: "$response.source_lang", Engine: "$response.engine"}
+        on_error: {Status: "'failed'", ErrorCode: "$response.error.code", note: "the Incident is never modified"}
