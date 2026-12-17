@@ -1,0 +1,2 @@
+# Shell scripts run on Linux (Render, Docker): always LF line endings
+*.sh text eol=lf
