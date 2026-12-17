@@ -4,7 +4,8 @@
   2. match the sender address to an Employee, else a Contact
   3. threading (email_listener/threading.py): In-Reply-To/References -> a stored Message-ID, or a
      ticket reference in the subject ("[Incident #12345]", "Incident 12345", "[Service Request #...]")
-     -> add to that ticket (Summary/Description never change), else create a new Incident
+     -> add to that ticket (Summary/Description never change), else create a new ticket:
+     a Service Request when sent to email_listener.service_request_address, otherwise an Incident
   4. create Journal.Email (Direction=Incoming) linked via ParentLink
   5. on-create triggers queue the translation workflow (runs in background)
 
@@ -42,6 +43,13 @@ async def _pause() -> None:
     delay = get_settings().email_listener.step_delay_ms
     if delay:
         await asyncio.sleep(delay / 1000)
+
+
+def new_ticket_object(to_address: str) -> str:
+    """Which business object a NEW email creates - decided by the mailbox it was sent to."""
+    sr = get_settings().email_listener.service_request_address.strip().lower()
+    recipients = re.findall(r"[^\s<>,;]+@[^\s<>,;]+", (to_address or "").lower())
+    return "servicereq" if sr and sr in recipients else "incident"
 
 
 async def _after_reply(client, obj: str, record: dict) -> None:
@@ -93,7 +101,7 @@ async def process_email(msg: InboundEmail, trace_id: str) -> dict:
         await _pause()
 
         # 3. threading: does the email belong to an existing ticket? (headers first, then subject)
-        incident, ticket_obj = None, "incident"
+        incident, ticket_obj = None, new_ticket_object(msg.to_address)
         match = await match_existing_ticket(client, msg.subject, msg.headers)
         if match:
             incident, ticket_obj = match.record, match.obj
@@ -106,21 +114,21 @@ async def process_email(msg: InboundEmail, trace_id: str) -> dict:
                            "thread_match", status="ok")
             result["matched_via"] = match.how
         elif (hit := re.search(r"(Incident|Service Request|SR)\s*#?\s*(\d+)", msg.subject, re.I)):
-            plog("listener", f"Subject references {hit.group(0)} but no such record exists - creating a new incident", "warn")
+            plog("listener", f"Subject references {hit.group(0)} but no such record exists - creating a new {ticket_label(ticket_obj)}", "warn")
         if not incident:
-            d = cfg.new_incident_defaults
-            incident = await client.create("incident", {
-                "subject": msg.subject, "symptom": msg.body,
-                "status": d["status"], "priority": d["priority"], "category": d["category"],
-                "service": d["service"], "owner_team": d["owner_team"], "source": d["source"],
+            d = cfg.new_service_request_defaults if ticket_obj == "servicereq" else cfg.new_incident_defaults
+            label = ticket_label(ticket_obj)
+            data = {
+                **d, "subject": msg.subject, "symptom": msg.body,
                 "customer_rec_id": person["rec_id"], "customer_category": person_display,
                 "customer_name": person.get("display_name"), "customer_email": msg.from_address,
-            })
-            plog("listener", f"New Incident #{incident.get('number')} created (Status={d['status']}, "
+            }
+            incident = await client.create(ticket_obj, {k: v for k, v in data.items() if k in m.obj(ticket_obj).fields})
+            plog("listener", f"New {label} #{incident.get('number')} created (Status={d['status']}, "
                              f"Source={d['source']}, Customer={person.get('display_name')})", "ok", ref=incident["rec_id"])
-            plog("listener", f"Threading: no match → created Incident #{incident.get('number')}", "info",
+            plog("listener", f"Threading: no match → created {label} #{incident.get('number')}", "info",
                  ref=incident["rec_id"])
-            await log_call(CallContext(flow="inbound", parent_object=m.obj("incident").display_name,
+            await log_call(CallContext(flow="inbound", parent_object=m.obj(ticket_obj).display_name,
                                        parent_rec_id=incident["rec_id"], requested_by="Email Listener"),
                            "thread_new", status="ok")
             result["created"] = True
@@ -147,6 +155,7 @@ async def process_email(msg: InboundEmail, trace_id: str) -> dict:
         plog("listener", "On-create workflow triggered: translation runs in the background "
                          f"({'mock tenant workflow engine' if mode == 'mock' else 'tenant workflow via REST create'}); "
                          "the agent never waits", "info")
+        result.update(ticket_obj=ticket_obj, ticket_label=ticket_label(ticket_obj))
         result.update(status="processed", incident_number=incident.get("number"), incident_rec_id=incident["rec_id"])
         return result
     except IvantiError as exc:

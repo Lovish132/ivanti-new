@@ -66,6 +66,37 @@ quick_actions:
         type: Update Object
         action: "set Superseded = true on the previous DT_Translation, then run 'Translate' without the cache step"
 
+  - id: DT_TranslateUpdated
+    label: Translate updated text
+    category: Translation
+    flow: B (on-demand)
+    business_objects: [Incident, ServiceReq]
+    placement: ["Form toolbar (Incident, ServiceReq)"]
+    roles: [Service Desk Analyst]
+    visible_when: "$(DT_TranslationSettings.MasterEnabled) = true AND $(DT_TranslationSettings.OnDemandEnabled) = true AND the current DT_Translation.SourceHash <> $(Hash(<field>))"
+    steps:
+      - name: Translate the saved, current text of each edited field
+        type: Web Request
+        web_service_connection: "WSC_Translation_$(Environment)"
+        method: POST
+        url: "$(WSC.BaseUrl)/v1/translate"
+        timeout_seconds: "$(DT_TranslationSettings.RequestTimeoutSeconds)"
+        body_template: |
+          {
+            "text": "$(Symptom)",
+            "target_lang": "$(CurrentUser.PreferredLanguage)",
+            "source_lang": null,
+            "client_ref": "ServiceReq.Symptom:$(RecId)",
+            "direction": "on_demand"
+          }
+        response_mapping: {target: "new DT_Translation record (same fields as DT_Translate)"}
+        on_error:
+          target: new DT_Translation record
+          message_to_agent: "Translation service unavailable - original shown"
+      - name: Retire the outdated translation
+        type: Update Object
+        action: "set Superseded = true on the earlier DT_Translation of the same field and language"
+
   - id: DT_ReplyWithTranslation
     label: Reply with translation
     category: Translation

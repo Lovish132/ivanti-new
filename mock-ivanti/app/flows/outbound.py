@@ -138,7 +138,7 @@ class OutboundFlow(TranslationFlow):
         journal = await client.get("journal_email", journal_rec_id) if journal_rec_id else None
         sd_addr = cfg.smtp.from_address.lower()
         listener_addr = cfg.email_listener.service_desk_address.lower()
-        own = {sd_addr, listener_addr}
+        own = {sd_addr, listener_addr, cfg.email_listener.service_request_address.lower()} - {""}
         customer_email = record.get("customer_email")
         if not customer_email and record.get("customer_rec_id"):
             for key in ("employee", "contact"):

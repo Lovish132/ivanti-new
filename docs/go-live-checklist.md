@@ -75,6 +75,7 @@ IVANTI_MODE=real IVANTI_BASE_URL=https://<tenant> IVANTI_API_KEY=<key> python -m
 |---|---|---|
 | E1 | MasterEnabled | true |
 | E2 | AutoTranslateInbound | true |
+| E2b | AutoRetranslateOnUpdate | true (confirm who may edit Summary/Description) |
 | E3 | ServiceDeskLanguage | `en` (confirm with the client) |
 | E4 | EnabledObjectsFields | `{"Incident":["Subject","Symptom"],"Journal.Email":["EmailBody"]}` |
 | E5 | OnDemandEnabled / OutboundEnabled | false (Phase-next) |

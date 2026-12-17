@@ -21,6 +21,7 @@ async function renderSettings() {
     <div class="card"><div class="card-h">General</div><div class="card-b">
       ${row("Master switch", toggle("master", s.master_enabled), "MasterEnabled: OFF stops every flow (A, B and C).")}
       ${row("Auto-translate inbound (A)", toggle("auto", s.auto_translate_inbound), "AutoTranslateInbound: translate incoming emails automatically.")}
+      ${row("Re-translate after an edit (A2)", toggle("upd", s.auto_retranslate_on_update), "AutoRetranslateOnUpdate: when Summary or Description is edited, translate the changed field again into the service desk language. OFF: the translation is marked Outdated and the agent uses “Translate updated text”.")}
       ${row("On-demand “Translate” (B)", toggle("od", s.on_demand_enabled), "OnDemandEnabled: the Translate quick action and journal icons.")}
       ${row("Outbound “Reply with translation” (C)", toggle("ob", s.outbound_enabled), "OutboundEnabled: translate agent replies before sending.")}
       ${row("Service desk language", `<select class="inp" id="sdl" style="width:220px">${langOptions(d.languages, s.service_desk_language)}</select>`, "ServiceDeskLanguage: target for inbound translation and the last fallback.")}
@@ -69,6 +70,7 @@ async function renderSettings() {
     try {
       await api("/api/admin/settings", { method: "PUT", body: {
         master_enabled: v("master").checked, auto_translate_inbound: v("auto").checked,
+        auto_retranslate_on_update: v("upd").checked,
         on_demand_enabled: v("od").checked, outbound_enabled: v("ob").checked,
         service_desk_language: v("sdl").value, request_timeout_seconds: parseInt(v("rto").value, 10),
         async_threshold_chars: parseInt(v("thr").value, 10), cache_enabled: v("cache").checked,
@@ -480,8 +482,8 @@ async function renderWorkflows() {
     <div class="page-head"><h1>Workflows</h1><span class="sub">Read-only view of what the client's admin configures</span></div>
     <div class="info-box"><b>Loop guard:</b> ${esc(d.loop_guard)} Excluded objects: <b>${d.excluded_objects.map(esc).join(", ")}</b>.</div>
     <div class="card"><div class="card-h">Triggers registered in this mock's workflow engine</div><div class="card-b">
-      <table class="grid"><thead><tr><th>Trigger</th><th>Business object</th></tr></thead><tbody>
-      ${d.registered_triggers.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.object)}</td></tr>`).join("")}</tbody></table></div></div>
+      <table class="grid"><thead><tr><th>Trigger</th><th>Business object</th><th>Event</th></tr></thead><tbody>
+      ${d.registered_triggers.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.object)}</td><td>${esc(t.event)}</td></tr>`).join("")}</tbody></table></div></div>
     ${d.workflows.map((w) => `<div class="card"><div class="card-h"><span class="mono">${esc(w.id)}</span>
         <span class="pill status-logged" style="margin-left:auto">Flow ${esc(w.flow)}</span></div><div class="card-b">
       <table class="kv top"><tbody>
@@ -492,7 +494,6 @@ async function renderWorkflows() {
       <ol class="wf-steps">${w.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div></div>`).join("")}
     ${(d.future_options || []).map((f) => `<div class="card future"><div class="card-h"><span class="mono">${esc(f.id)}</span>
         <span class="phase-next" style="margin-left:auto">FUTURE OPTION · NOT BUILT</span></div><div class="card-b">
-      <div>Only needed if requesters may edit Subject / Description after creation.</div>
       <table class="kv top"><tbody><tr><td>Trigger</td><td>${esc(f.trigger)}</td></tr><tr><td>Condition</td><td class="mono">${esc(f.condition)}</td></tr></tbody></table>
       <ol class="wf-steps">${f.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div></div>`).join("")}
     <div class="card"><div class="card-h">Processing log (metadata only, newest first) <span class="muted" style="font-weight:400;margin-left:auto">auto-refresh</span></div><div class="card-b">

@@ -21,7 +21,7 @@ async function renderList(obj) {
       <input id="search" class="search" type="search" placeholder="Search for ${o.single}" value="${esc(S.search)}">
     </div>
     <div class="actbar">
-      <button class="act" disabled title="Created by the Email Listener: use the Requester mailbox">＋ New ${o.single}</button>
+      ${can("create_ticket") ? `<button class="act" id="newTicket" title="Log a ${o.single} for a customer who called or came by (Source = Phone). Emails create tickets through the Email Listener.">＋ New ${o.single}</button>` : ""}
       <button class="act" id="refresh">⟳ Refresh</button>
     </div>
     <table class="grid">
@@ -32,6 +32,8 @@ async function renderList(obj) {
       <tbody id="rows"><tr><td colspan="11" class="muted">Loading…</td></tr></tbody>
     </table>`;
   document.getElementById("refresh").onclick = () => load(true);
+  const nb = document.getElementById("newTicket");
+  if (nb) nb.onclick = () => openNewTicketForm(obj);
   document.getElementById("saved").onchange = (e) => { S.saved[obj] = e.target.value; load(true); };
   document.getElementById("search").oninput = (e) => { S.search = e.target.value.trim().toLowerCase(); load(true); };
 
@@ -81,13 +83,27 @@ const viewLang = (ticketId) => S.viewLang[ticketId] || me().lang;
 /* The translation shown inline for a field: newest current record in the view language. */
 function pickTranslation(trs, recId, field, lang) {
   const cands = current(trs).filter((t) => t.parent_rec_id === recId && t.source_field === field && t.direction !== "outbound");
-  return cands.find((t) => t.target_lang === lang) || null;
+  return cands.find((t) => t.target_lang === lang && !t.outdated) || cands.find((t) => t.target_lang === lang) || null;
 }
 
 /* "Show in EN" link when the record is viewed in another language than the agent's own. */
 function backToMine(ticketId) {
   return viewLang(ticketId) !== me().lang
     ? ` · <a href="#" data-vl="${esc(ticketId)}" title="Show translations in your own language">Show in ${esc(me().lang.toUpperCase())}</a>` : "";
+}
+
+/* Fields whose text was edited after the translation shown to this agent was made. */
+const outdatedFields = (trs, recId) => ["Subject", "Symptom"].filter((f) => {
+  const t = pickTranslation(trs, recId, f, viewLang(recId));
+  return t && t.outdated && t.status !== "pending";
+});
+
+/* Summary / Description while editing: always the ORIGINAL text, never the translation. */
+function editBox(recId, name) {
+  const v = S.edit[recId][name];
+  return { chip: `<div class="tr-chip editing">✎ Editing the original text</div>`,
+    box: name === "subject" ? `<input class="inp" data-ed="subject" maxlength="500" value="${esc(v)}">`
+      : `<textarea class="inp" data-ed="symptom" rows="9">${esc(v)}</textarea>` };
 }
 
 function fieldBox(recId, field, original, trs, kind) {
@@ -97,6 +113,9 @@ function fieldBox(recId, field, original, trs, kind) {
     ? `<div class="tr-chip orig">No ${esc(langName(viewLang(recId)))} translation for this field${backToMine(recId)}</div>` : "" };
   if (t.status === "pending")
     return { box: fbox(esc(original), kind), chip: `<div class="tr-chip pending"><span class="spinner"></span> Translating to ${esc(langName(t.target_lang))}…</div>` };
+  if (t.outdated)   // the old translation no longer matches: show the new original, never the old translation
+    return { box: fbox(esc(original), kind), chip: `<div class="tr-chip outdated">↻ Original was edited – the ${esc(langName(t.target_lang))} translation is outdated${backToMine(recId)}
+      ${can("translate") && TS().master_enabled && TS().on_demand_enabled ? `<a href="#" data-upd="${esc(field)}">Translate updated text</a>` : ""}</div>` };
   if (t.status === "failed")
     return { box: fbox(esc(original), kind), chip: `<div class="tr-chip failed">⚠ Translation unavailable – original shown <span class="mono">${esc(t.error_code || "")}</span></div>` };
   if (t.status === "skipped")
@@ -122,6 +141,7 @@ function trCard(t) {
     <span>Status: ${tstat(t.status)}</span>
     ${t.edited ? `<span class="chip-edit" title="The agent changed the machine translation before sending">✎ Edited by agent</span>` : ""}
     ${t.superseded ? `<span class="chip-old">Superseded</span>` : ""}
+    ${t.outdated ? `<span class="chip-old" title="Summary/Description was edited after this translation">Outdated – original was edited</span>` : ""}
     <span>${esc(fmtDate(t.modified_on || t.created_on))}</span>
     ${t.job_id ? `<span class="mono" title="Async job id">job ${esc(t.job_id.slice(0, 8))}</span>` : ""}
     ${can("translate") && !isOut && !t.superseded && t.status !== "pending" && !(isJournal && t.status !== "failed")
@@ -143,7 +163,7 @@ function trCard(t) {
       right += `<details class="machine"><summary>Machine translation before the agent's edit</summary><div class="txt">${esc(t.machine_text)}</div></details>`;
   }
   const leftTitle = isOut ? `Agent's original ${langTag(t.source_lang || "?", true)}` : `Original ${langTag(t.source_lang || "?", true)}`;
-  const leftText = isOut ? t.source_text : t.original_text;
+  const leftText = isOut ? t.source_text : t.outdated && t.original_text == null ? "(earlier original text not stored)" : t.original_text;
   const rightTitle = isOut ? `Sent to requester ${langTag(t.sent_lang || t.target_lang)}` : `Translation ${langTag(t.target_lang)}`;
   return `<div class="tr-card ${t.superseded ? "old" : ""}">
     <div class="tr-meta">${meta}</div>
@@ -235,7 +255,9 @@ async function renderRecord(obj, recId, tabName) {
   }
 
   async function load(force = false) {
+    if (S.edit[recId] && !force) return;                 // no auto-refresh while the agent is typing
     const d = await api(`/api/ui/tickets/${obj}/${recId}`);
+    if (S.edit[recId] && !force) return;                 // edit started while this request was running
     const key = JSON.stringify(d) + S.recTab[recId] + JSON.stringify(S.meta) + JSON.stringify(S.fieldView) + JSON.stringify(S.openJournal) + JSON.stringify(S.viewLang) + JSON.stringify(S.viewLangJ) + JSON.stringify(S.busy);
     if (!force && key === S.lastRender) return d;
     S.lastRender = key;
@@ -251,8 +273,10 @@ async function renderRecord(obj, recId, tabName) {
     const ids = S.lists[obj] || [];
     const pos = ids.indexOf(recId);
     const ts = TS();
-    const subj = fieldBox(t.rec_id, "Subject", t.subject, trs, "lookup");
-    const desc = fieldBox(t.rec_id, "Symptom", t.symptom, trs, "multi");
+    const ed = S.edit[recId];
+    const subj = ed ? editBox(recId, "subject") : fieldBox(t.rec_id, "Subject", t.subject, trs, "lookup");
+    const desc = ed ? editBox(recId, "symptom") : fieldBox(t.rec_id, "Symptom", t.symptom, trs, "multi");
+    const outdated = ed ? [] : outdatedFields(trs, recId);
 
     const visible = trs.filter((x) => !x.superseded);
     const superseded = trs.length - visible.length;
@@ -266,7 +290,7 @@ async function renderRecord(obj, recId, tabName) {
       : `<div class="empty">No translations for this record.</div>`;
 
     // toolbar: role hides, settings disable (with the reason)
-    const offB = !ts.master_enabled ? "Translation master switch is OFF" : !ts.on_demand_enabled ? "On-demand translation is OFF (Translation Settings)" : "";
+    const offB = ed ? "Save or cancel your changes first" : !ts.master_enabled ? "Translation master switch is OFF" : !ts.on_demand_enabled ? "On-demand translation is OFF (Translation Settings)" : "";
     const offC = !ts.master_enabled ? "Translation master switch is OFF" : !ts.outbound_enabled ? "Outbound translation is OFF (Translation Settings)" : "";
     const custName = t.customer_name || c.display_name || "";
     $view.innerHTML = `
@@ -278,10 +302,13 @@ async function renderRecord(obj, recId, tabName) {
       </div>
       <div class="actbar">
         <a class="act" href="${o.list}">← To List View</a>
-        <button class="act save" disabled>💾 Save</button>
+        ${can("edit_ticket") && !ed ? `<button class="act" id="recEdit" title="Edit the original Summary and Description">✎ Edit</button>` : ""}
+        <button class="act save" id="recSave" ${ed ? "" : "disabled"}>💾 Save</button>
+        ${ed ? `<button class="act" id="recCancel">✕ Cancel</button>` : ""}
         <button class="act" id="recRefresh">⟳ Refresh Form</button>
         ${can("translate") || can("reply_with_translation") || can("email") ? `<span class="sep"></span>` : ""}
         ${can("translate") ? `<button class="act" id="qaTranslate" ${offB ? `disabled title="${esc(offB)}"` : 'title="Quick action: Translate (Web Request → Web Service Connection)"'}>🌐 Translate</button>` : ""}
+        ${can("translate") && outdated.length ? `<button class="act warn" id="qaUpdated" ${offB || S.busy[recId] ? "disabled" : ""} title="${esc(offB || "Quick action: translate the edited Summary / Description again")}">${S.busy[recId] ? '<span class="spinner"></span>' : "↻"} Translate updated text</button>` : ""}
         ${can("reply_with_translation") ? `<button class="act" id="qaReply" ${offC ? `disabled title="${esc(offC)}"` : 'title="Quick action: reply to the requester in their language"'}>↩ Reply with Translation</button>` : ""}
         ${can("email") ? `<div class="add-menu"><button class="act" id="addBtn">＋ Add ▾</button>
             <div class="dropdown" id="addMenu" hidden>
@@ -355,6 +382,18 @@ async function renderRecord(obj, recId, tabName) {
     });
     const old = document.getElementById("toggleOld");
     if (old) old.onclick = (e) => { e.preventDefault(); S.recTab[recId + ":old"] = !showOld; load(true); };
+    const by = (id) => document.getElementById(id);
+    if (by("recEdit")) by("recEdit").onclick = () => {
+      S.edit[recId] = { subject: t.subject || "", symptom: t.symptom || "", base: { subject: t.subject || "", symptom: t.symptom || "" } };
+      load(true);
+    };
+    if (by("recCancel")) by("recCancel").onclick = () => { delete S.edit[recId]; load(true); };
+    $view.querySelectorAll("[data-ed]").forEach((i) => i.oninput = () => { S.edit[recId][i.dataset.ed] = i.value; });
+    by("recSave").onclick = () => saveEdit(obj, recId, load);
+    if (by("qaUpdated")) by("qaUpdated").onclick = () => translateUpdated(obj, recId, outdated, load);
+    $view.querySelectorAll("[data-upd]").forEach((a) => a.onclick = (e) => {
+      e.preventDefault(); translateUpdated(obj, recId, [a.dataset.upd], load);
+    });
     const qaT = document.getElementById("qaTranslate");
     if (qaT) qaT.onclick = () => openTranslateDialog(obj, d, null, load);
     $view.querySelectorAll("[data-retr]").forEach((b) => b.onclick = () => retranslate(obj, d, trs.find((x) => x.rec_id === b.dataset.retr), load));
@@ -384,6 +423,121 @@ async function renderRecord(obj, recId, tabName) {
   }
   await load(true);
   every(2000, () => load().catch(() => {}));
+}
+
+/* ---------------------------------------- edit Summary / Description + translate updated text */
+async function saveEdit(obj, recId, reload) {
+  const e = S.edit[recId];
+  if (!e || e.saving) return;
+  const body = {};
+  ["subject", "symptom"].forEach((k) => { if (e[k] !== e.base[k]) body[k] = e[k]; });   // only what this agent changed
+  if (!Object.keys(body).length) { delete S.edit[recId]; toast("No changes to save"); return reload(true); }
+  e.saving = true;
+  try {
+    const r = await api(`/api/ui/tickets/${obj}/${recId}`, { method: "PATCH", body });
+    delete S.edit[recId];
+    ["Subject", "Symptom"].forEach((f) => delete S.fieldView[`${recId}:${f}`]);
+    const label = { Subject: "Summary", Symptom: "Description" };
+    toast(r.retranslate.length ? `Saved – translating the updated ${r.retranslate.map((f) => label[f] || f).join(" and ")}…` : "Saved");
+    await new Promise((ok) => setTimeout(ok, 300));       // let the on-update workflow create its pending record
+    reload(true);
+  } catch (err) { e.saving = false; toast(err.message, true, 6000); }
+}
+
+async function translateUpdated(obj, recId, fields, reload) {
+  if (S.busy[recId] || !fields.length) return;            // double click: one request only
+  const lang = viewLang(recId);
+  S.busy[recId] = true;
+  reload(true);
+  try {
+    const r = await api(`/api/actions/translate/${obj}/${recId}`, { method: "POST", body: {
+      target_lang: lang, fields: fields.map((field) => ({ obj, rec_id: recId, field })) } });
+    fields.forEach((f) => { S.fieldView[`${recId}:${f}`] = "tr"; });
+    if (r.status === "failed") toast(`Translation service unavailable – original shown (${r.error_code || "error"})`, true, 6000);
+    else if (r.status === "disabled") toast(r.message, true);
+    else toast(r.status === "pending" ? "Long text – translating in the background…" : `Updated text translated to ${langName(lang)}`);
+  } catch (err) { toast(err.message, true); }
+  finally { delete S.busy[recId]; reload(true); }
+}
+
+/* ------------------------------------- New Incident / New Service Request (agent form) */
+/* One form for both ticket types. Source = Phone, no Journal.Email. The agent may type in any
+   language: the on-create workflow translates in the background, saving never waits for it. */
+async function openNewTicketForm(obj) {
+  const o = OBJ[obj];
+  let f;
+  try { f = await api(`/api/ui/ticket-form/${obj}`); } catch (err) { return toast(err.message, true, 6000); }
+  const ts = TS();
+  const types = [...new Set(f.customers.map((p) => p.type))];
+  const custOpts = types.map((type) => `<optgroup label="${esc(type)}">${f.customers.filter((p) => p.type === type).map((p) =>
+    `<option value="${esc(p.rec_id)}">${esc(p.display_name)} · ${esc(p.email || "")}</option>`).join("")}</optgroup>`).join("");
+  const list = (id, vals) => `<datalist id="${id}">${(vals || []).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>`;
+  const opt = (id, key, label) => `<div class="dlg-row"><label for="${id}">${esc(label)}</label><div>
+      <input class="inp" id="${id}" list="${id}List" maxlength="100" value="${esc(f.defaults[key] || "")}" placeholder="${esc(f.defaults[key] || "")}">
+      ${list(id + "List", f.suggestions[key])}</div></div>`;
+  const req = (id, label, input, key) => `<div class="dlg-row ${key === "symptom" ? "top" : ""}"><label for="${id}">${esc(label)}<i class="req">*</i></label>
+      <div>${input}<div class="nt-err" data-err="${key}" hidden></div></div></div>`;
+  const hint = ts.master_enabled
+    ? `Type in any language. Summary and Description are translated to ${esc(langName(ts.service_desk_language))} in the background after saving.`
+    : "Type in any language. Translation is switched off (Translation Settings).";
+  const body = `<div class="nt-form">
+    ${req("ntCustomer", "Customer", `<select class="inp" id="ntCustomer"><option value="">– Select an Employee or Contact –</option>${custOpts}</select>
+      <div class="sub muted" id="ntCustInfo"></div>`, "customer")}
+    ${req("ntSubject", "Summary", `<input class="inp" id="ntSubject" maxlength="500">`, "subject")}
+    ${req("ntSymptom", "Description", `<textarea class="inp" id="ntSymptom" rows="7" maxlength="32000"></textarea>`, "symptom")}
+    ${opt("ntService", "service", "Service")}
+    ${opt("ntPriority", "priority", o.prioLabel)}
+    ${opt("ntTeam", "owner_team", "Team")}
+    <div class="dlg-row"><label></label><div class="muted">${hint}<br>Source = ${esc(f.source)} (no email was received).</div></div>
+    <div id="ntMsg"></div></div>`;
+  const m = openModal({ title: `＋ New ${esc(o.single)}`, body,
+    footer: `<span class="muted"><i class="req">*</i> required</span><button class="btn" id="ntCancel">Cancel</button><button class="btn primary" id="ntSave">💾 Save</button>` });
+  const $ = (id) => m.el.querySelector("#" + id);
+  const inputs = { customer: "ntCustomer", subject: "ntSubject", symptom: "ntSymptom" };
+  const showErr = (key, msg) => {
+    const el = m.el.querySelector(`[data-err="${key}"]`);
+    el.textContent = msg || "";
+    el.hidden = !msg;
+    $(inputs[key]).classList.toggle("invalid", !!msg);
+  };
+  Object.entries(inputs).forEach(([key, id]) => $(id).addEventListener("input", () => showErr(key, "")));
+  $("ntCustomer").onchange = () => {
+    showErr("customer", "");
+    const p = f.customers.find((x) => x.rec_id === $("ntCustomer").value);
+    $("ntCustInfo").innerHTML = p ? `${esc(p.type)} · Preferred language ${p.preferred_language
+      ? langTag(p.preferred_language) + " " + esc(langName(p.preferred_language)) : "not set"}` : "";
+  };
+  $("ntCancel").onclick = m.close;
+  $("ntCustomer").focus();
+  let saving = false;
+  $("ntSave").onclick = async () => {
+    if (saving) return;                                    // double click: one ticket only
+    const v = { customer_rec_id: $("ntCustomer").value, subject: $("ntSubject").value.trim(), symptom: $("ntSymptom").value.trim(),
+      service: $("ntService").value.trim(), priority: $("ntPriority").value.trim(), owner_team: $("ntTeam").value.trim() };
+    const missing = { customer: !v.customer_rec_id && "Select the customer.", subject: !v.subject && "Enter a summary.",
+      symptom: !v.symptom && "Enter a description." };
+    Object.entries(missing).forEach(([key, msg]) => showErr(key, msg));
+    const first = Object.keys(missing).find((key) => missing[key]);
+    if (first) {
+      $("ntMsg").innerHTML = `<div class="warn-box">Fill in the required fields marked <i class="req">*</i>.</div>`;
+      return $(inputs[first]).focus();
+    }
+    saving = true;
+    $("ntSave").disabled = true;
+    $("ntSave").innerHTML = `<span class="spinner"></span> Saving…`;
+    $("ntMsg").innerHTML = "";
+    try {
+      const r = await api(`/api/ui/tickets/${obj}`, { method: "POST", body: v });
+      m.close();
+      toast(r.translate ? `${r.label} #${r.number} created – translating in the background…` : `${r.label} #${r.number} created`);
+      location.hash = o.rec + r.rec_id;
+    } catch (err) {                                        // the form stays open with everything the agent typed
+      saving = false;
+      $("ntSave").disabled = false;
+      $("ntSave").innerHTML = "💾 Save";
+      $("ntMsg").innerHTML = `<div class="warn-box"><b>Not saved.</b> ${esc(err.message)}<br>Your text is kept: correct it and click Save again.</div>`;
+    }
+  };
 }
 
 /* ------------------------------------------------- Flow B: Translate dialog */
@@ -452,7 +606,7 @@ function openTranslateDialog(obj, d, journal, reload) {
   const cacheHint = () => {
     const lang = $("tdLang").value;
     const hits = sel().filter((f) => current(d.translations).some((x) => x.parent_rec_id === f.rec_id && x.source_field === f.field
-      && x.target_lang === lang && x.status === "done"));
+      && x.target_lang === lang && x.status === "done" && !x.outdated));
     m.el.querySelectorAll("[data-has]").forEach((b) => {           // badge: translation in this language exists
       const e = emailOpts[+b.dataset.has];
       const has = current(d.translations).some((x) => x.parent_rec_id === e.rec_id && x.target_lang === lang && x.status === "done");

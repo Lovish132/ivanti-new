@@ -117,9 +117,15 @@ def build_router(prefix: str) -> APIRouter:
             return _error(405, "ISM_405", "PATCH must target a record: {object}('{RecId}')")
         try:
             body = await request.json()
+        except Exception:
+            return _error(400, "ISM_400", "Request body must be JSON")
+        token = current_trace.set(request.headers.get(TRACE_HEADER))
+        try:
             rec = store.update(om.key, rec_id, body, om.display_name)
         except store.StoreError as exc:
             return _error(exc.status, f"ISM_{exc.status}", exc.message)
+        finally:
+            current_trace.reset(token)
         return {"@odata.context": _ctx(request, om.odata_name) + "/$entity", **rec}
 
     r.add_api_route("/{target}", _update, methods=["PATCH", "PUT"])

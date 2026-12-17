@@ -22,6 +22,7 @@ def default_settings_record() -> dict:
     d = get_settings().translation_defaults
     return {
         "master_enabled": d.master_enabled, "auto_translate_inbound": d.auto_translate_inbound,
+        "auto_retranslate_on_update": d.auto_retranslate_on_update,
         "service_desk_language": d.service_desk_language, "enabled_objects_fields": d.enabled_objects_fields,
         "on_demand_enabled": d.on_demand_enabled, "outbound_enabled": d.outbound_enabled,
         "async_threshold_chars": d.async_threshold_chars,
@@ -93,7 +94,7 @@ def seed_if_empty() -> bool:
                     "translated_text": None if skipped else t["text"],
                     "direction": "inbound", "status": "skipped" if skipped else "done",
                     "engine": "mock", "char_count": len(it[t["field"]]),
-                    "requested_by": "System", "source_hash": source_hash(it[t["field"]]),
+                    "requested_by": "System", "source_hash": source_hash(it[t["field"]]), "source_text": it[t["field"]],
                     "created_on": (created + timedelta(seconds=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 })
     return True

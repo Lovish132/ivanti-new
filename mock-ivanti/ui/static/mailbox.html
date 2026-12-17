@@ -44,7 +44,7 @@
         <span class="muted" id="draftInfo"></span>
       </div>
       <div class="hdr-row"><label>From</label><select id="from" class="inp" title="You are this requester. The Inbox shows mail sent to this address."></select></div>
-      <div class="hdr-row"><label>To</label><input id="to" class="inp"></div>
+      <div class="hdr-row"><label>To</label><input id="to" class="inp" list="toList" title="The address decides what a new email creates: an Incident or a Service Request"><datalist id="toList"></datalist></div>
       <div class="hdr-row"><label>Subject</label><input id="subject" class="inp" placeholder="Add a subject (use “Incident #10002” to reply to an existing ticket)"></div>
       <textarea id="body" class="body" placeholder="Type your message…"></textarea>
       <div class="sent-list" id="sent"></div>

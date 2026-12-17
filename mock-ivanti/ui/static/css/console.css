@@ -97,6 +97,7 @@ button, input, select, textarea { font: inherit; }
 .act:hover:not(:disabled) { background: var(--blue-50); text-decoration: none; }
 .act:disabled { color: var(--grey-500); cursor: not-allowed; }
 .act.save { background: #2f6db5; color: var(--white); }
+.act.save:hover:not(:disabled) { background: #245a98; color: var(--white); }
 .act.save:disabled { background: #8fb0d6; color: var(--white); }
 .act .tag { font-size: 9.5px; padding: 0 5px; border-radius: 8px; background: var(--amber-bg); color: var(--amber); border: 1px solid #f5d48a; text-transform: none; font-weight: 600; }
 
@@ -141,6 +142,7 @@ table.grid td.num a { font-weight: 600; }
 .tstat { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
 .tstat .dot { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: var(--white); font-weight: 700; }
 .tstat.done .dot { background: var(--green); }
+.tstat.outdated .dot { background: var(--amber); }
 .tstat.failed .dot { background: var(--red); }
 .tstat.skipped .dot { background: var(--grey-500); }
 .tstat.pending .dot { background: var(--blue-500); animation: pulse 1s infinite alternate; }
@@ -309,6 +311,10 @@ select.inp.small, input.inp.small { height: 24px; width: auto; font-size: 12px; 
 .tr-chip.orig { color: var(--grey-700); }
 .tr-chip.pending { color: var(--blue-700); }
 .tr-chip.failed { color: var(--red); }
+.tr-chip.outdated { color: var(--amber); }
+.tr-chip.editing { color: var(--grey-600); }
+.act.warn { color: var(--amber); background: var(--amber-bg); }
+.fval textarea.inp, .fval input.inp { max-width: none; }
 .tr-chip.skipped { color: var(--grey-600); }
 .fbox.tr-on { background: #f3f8fd; border-color: #9cc3ea; }
 
@@ -437,3 +443,10 @@ a.jact { text-decoration: none; display: inline-block; }
 .dlg-row > div { min-width: 0; }
 .j-chip { margin-top: 6px; }
 .j-text.tr-on { background: #f3f8fd; border-left: 3px solid var(--blue-500); padding: 6px 8px; }
+/* New Incident / New Service Request form */
+.modal:has(.nt-form) { width: 640px; }
+.nt-form .inp { max-width: none; }
+.dlg-row .req, .modal-f .req, .warn-box .req { color: var(--red); font-style: normal; margin-left: 2px; }
+.nt-err { color: var(--red); font-size: 12px; margin-top: 3px; }
+.inp.invalid { border-color: var(--red); background: var(--red-bg); }
+.nt-form .sub { font-size: 11.5px; padding-top: 3px; }

@@ -1,6 +1,7 @@
 /* Requester mailbox simulator: compose + send, then watch the Email Listener live. */
 const el = (id) => document.getElementById(id);
 let SAMPLES = [];
+let SD_ADDRESS = "";         // service desk address: default recipient (new email -> Incident)
 let sentCount = 0;
 let pollTimer = null;
 let replyTo = null;          // Message-ID of the email being answered (In-Reply-To)
@@ -8,7 +9,10 @@ let replyTo = null;          // Message-ID of the email being answered (In-Reply
 async function init() {
   const [people, sm] = await Promise.all([api("/api/ui/people"), api("/api/ui/mailbox/samples")]);
   SAMPLES = sm.samples;
-  el("to").value = sm.service_desk_address;
+  SD_ADDRESS = sm.service_desk_address;
+  el("to").value = SD_ADDRESS;
+  el("toList").innerHTML = `<option value="${esc(SD_ADDRESS)}">New email creates an Incident</option>`
+    + (sm.service_request_address ? `<option value="${esc(sm.service_request_address)}">New email creates a Service Request</option>` : "");
   el("from").innerHTML = people.map((p) =>
     `<option value="${esc(p.email)}">${esc(p.display_name)} &lt;${esc(p.email)}&gt; · ${esc(p.type)} · ${esc((p.preferred_language || "?").toUpperCase())}</option>`).join("")
     + `<option value="unknown.person@example.org">Unknown Sender &lt;unknown.person@example.org&gt; (not in ITSM)</option>`;
@@ -24,6 +28,7 @@ function loadSample(id) {
   if (!s) return;
   document.querySelectorAll(".sample").forEach((d) => d.classList.toggle("sel", d.dataset.id === id));
   el("from").value = s.from;
+  el("to").value = s.to || SD_ADDRESS;
   el("subject").value = s.subject;
   el("body").value = s.body;
   el("draftInfo").textContent = `Draft loaded: ${s.label} (${s.body.length} chars)`;
@@ -31,6 +36,7 @@ function loadSample(id) {
 
 el("newMail").onclick = el("discard").onclick = () => {
   replyTo = null;
+  el("to").value = SD_ADDRESS;
   el("subject").value = ""; el("body").value = ""; el("draftInfo").textContent = "";
   document.querySelectorAll(".sample").forEach((d) => d.classList.remove("sel"));
 };
@@ -82,10 +88,11 @@ function watch(traceId) {
     if (r.result && !outcomeShown) {
       outcomeShown = true;
       const res = r.result;
+      const label = res.ticket_label || "Incident";
       el("outcome").innerHTML = res.status === "processed"
-        ? `<div class="outcome">✓ ${res.created ? "New" : "Existing"} <b>Incident #${esc(res.incident_number)}</b>.
+        ? `<div class="outcome">✓ ${res.created ? "New" : "Existing"} <b>${esc(label)} #${esc(res.incident_number)}</b>.
              Translation continues in the background.<br>
-             <a href="console.html#/incident/${esc(res.incident_rec_id)}" target="itsmconsole">Open Incident #${esc(res.incident_number)} in the console ↗</a></div>`
+             <a href="console.html#/${esc(res.ticket_obj || "incident")}/${esc(res.incident_rec_id)}" target="itsmconsole">Open ${esc(label)} #${esc(res.incident_number)} in the console ↗</a></div>`
         : `<div class="outcome bad">✕ Email ${esc(res.status)}. See the log above.</div>`;
     }
     // stop once the workflow has gone quiet (or after 3 minutes)
@@ -150,6 +157,7 @@ function openMail(id) {
   el("replyBtn").onclick = () => {
     const p = el("from").selectedOptions[0];
     const lang = ((p && p.textContent.match(/· (\w\w)$/)) || [])[1];
+    el("to").value = SD_ADDRESS;
     el("subject").value = /^re:/i.test(r.subject) ? r.subject : "RE: " + r.subject;
     // like a mail client: new text on top, the agent's message quoted below, In-Reply-To set
     const lc = (lang || "").toLowerCase();
@@ -157,7 +165,7 @@ function openMail(id) {
     const intro = `${QUOTE_INTRO[lc] || "On"} ${fmtDate(r.created_on)} ${r.from_address} ${QUOTE_WROTE[lc] || "wrote:"}`;
     el("body").value = (QUICK_REPLY[lc] || "") + "\n\n" + intro + "\n" + quoted;
     replyTo = r.message_id || null;
-    el("draftInfo").textContent = "Reply: In-Reply-To and the [Incident #…] reference link it to the same ticket; only your new text is translated.";
+    el("draftInfo").textContent = "Reply: In-Reply-To and the ticket reference in the subject link it to the same ticket; only your new text is translated.";
     document.querySelectorAll(".sample").forEach((d) => d.classList.remove("sel"));
     showFolder("compose");
     el("body").focus();

@@ -183,7 +183,7 @@ class Console:
 
     def put_settings(self, **changes) -> dict:
         s = self.settings()
-        keys = ("master_enabled", "auto_translate_inbound", "service_desk_language", "enabled_objects_fields",
+        keys = ("master_enabled", "auto_translate_inbound", "auto_retranslate_on_update", "service_desk_language", "enabled_objects_fields",
                 "on_demand_enabled", "outbound_enabled", "async_threshold_chars", "allowed_languages",
                 "preview_required", "allow_edit_translation", "include_original", "include_original_position",
                 "add_disclaimer", "disclaimer_texts", "request_timeout_seconds", "cache_enabled",

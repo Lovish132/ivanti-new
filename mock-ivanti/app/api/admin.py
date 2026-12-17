@@ -56,6 +56,7 @@ FALLBACK_STEPS = ("requester_profile", "ticket_detected", "service_desk")
 class SettingsIn(BaseModel):
     master_enabled: bool
     auto_translate_inbound: bool
+    auto_retranslate_on_update: bool
     service_desk_language: str
     enabled_objects_fields: dict[str, list[str]]
     on_demand_enabled: bool
@@ -296,7 +297,7 @@ async def mapping() -> dict:
 
 @router.get("/workflow")
 async def workflow() -> dict:
-    return {"triggers": [{"name": t.name, "object": get_mapping().obj(t.obj).display_name}
+    return {"triggers": [{"name": t.name, "object": get_mapping().obj(t.obj).display_name, "event": f"on {t.event}"}
                          for t in workflow_engine.triggers()],
             "excluded_objects": [get_mapping().obj(k).display_name for k in get_settings().workflow.excluded_objects],
             "flows": [f.info() for f in registry.all()]}
@@ -379,7 +380,7 @@ async def quick_actions_export():
 @router.get("/workflows")
 async def workflows() -> dict:
     wf = load_yaml(resolve(get_settings().app.workflows_file))
-    wf["registered_triggers"] = [{"name": t.name, "object": get_mapping().obj(t.obj).display_name}
+    wf["registered_triggers"] = [{"name": t.name, "object": get_mapping().obj(t.obj).display_name, "event": f"on {t.event}"}
                                  for t in workflow_engine.triggers()]
     wf["excluded_objects"] = [get_mapping().obj(k).display_name for k in get_settings().workflow.excluded_objects]
     return wf

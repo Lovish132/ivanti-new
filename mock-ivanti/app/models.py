@@ -162,7 +162,7 @@ class Translation(Base, _BO):
     RequestedBy: Mapped[str | None] = mapped_column(String(100))     # agent (B, C) or "System" (A)
     Edited: Mapped[bool] = mapped_column(Boolean, default=False)     # C: agent changed the machine translation
     SentLang: Mapped[str | None] = mapped_column(String(10))         # C: language actually sent
-    SourceText: Mapped[str | None] = mapped_column(Text)             # C: the agent's original text
+    SourceText: Mapped[str | None] = mapped_column(Text)             # exact text translated (C: the agent's original)
     MachineText: Mapped[str | None] = mapped_column(Text)            # C: engine output before the agent's edit
     SourceHash: Mapped[str | None] = mapped_column(String(64), index=True)  # SHA-256 of the source (cache/reuse)
     Superseded: Mapped[bool] = mapped_column(Boolean, default=False)  # replaced by a re-translation
@@ -178,6 +178,7 @@ class TranslationSettings(Base, _BO):
     RecId: Mapped[str] = mapped_column(String(32), primary_key=True)
     MasterEnabled: Mapped[bool] = mapped_column(Boolean, default=True)
     AutoTranslateInbound: Mapped[bool] = mapped_column(Boolean, default=True)
+    AutoRetranslateOnUpdate: Mapped[bool | None] = mapped_column(Boolean, default=True)   # Summary/Description edited
     ServiceDeskLanguage: Mapped[str] = mapped_column(String(10))
     EnabledObjectsFields: Mapped[str] = mapped_column(Text)
     OnDemandEnabled: Mapped[bool] = mapped_column(Boolean, default=False)

@@ -144,7 +144,7 @@ objects:
       requested_by: RequestedBy                 # VERIFY IN TENANT
       edited: Edited                            # VERIFY IN TENANT
       sent_lang: SentLang                       # VERIFY IN TENANT
-      source_text: SourceText                   # VERIFY IN TENANT (outbound: agent's original)
+      source_text: SourceText                   # VERIFY IN TENANT (the exact text that was translated)
       machine_text: MachineText                 # VERIFY IN TENANT (outbound: engine output before edits)
       source_hash: SourceHash                   # VERIFY IN TENANT (SHA-256, cache/reuse)
       superseded: Superseded                    # VERIFY IN TENANT
@@ -158,6 +158,7 @@ objects:
       rec_id: RecId                             # VERIFY IN TENANT
       master_enabled: MasterEnabled             # VERIFY IN TENANT
       auto_translate_inbound: AutoTranslateInbound   # VERIFY IN TENANT
+      auto_retranslate_on_update: AutoRetranslateOnUpdate   # VERIFY IN TENANT
       service_desk_language: ServiceDeskLanguage     # VERIFY IN TENANT
       enabled_objects_fields: EnabledObjectsFields   # VERIFY IN TENANT (JSON text)
       on_demand_enabled: OnDemandEnabled        # VERIFY IN TENANT

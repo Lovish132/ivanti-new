@@ -27,6 +27,15 @@ phrases:
       "Bitte rufen Sie mich unter [[PII]] an.": "Please call me at [[PII]]."
       "Vielen Dank und freundliche Grüße": "Many thanks and kind regards"
       "Hans Müller": "Hans Müller"
+      # --- Sample: service request, new laptop (de) + edited versions for the update demo ---
+      "Neuer Laptop für neue Kollegin": "New laptop for new colleague"
+      "ich benötige einen neuen Laptop für eine neue Kollegin.": "I need a new laptop for a new colleague."
+      "Sie beginnt am 4. Januar in der Buchhaltung.": "She starts in Accounting on 4 January."
+      "ich benötige zwei neue Laptops für zwei neue Kolleginnen.": "I need two new laptops for two new colleagues."
+      "Sie beginnen am 11. Januar in der Buchhaltung.": "They start in Accounting on 11 January."
+      "Zweiter Monitor für meinen Arbeitsplatz": "Second monitor for my workstation"
+      "ich benötige einen zweiten Monitor für meinen Arbeitsplatz im Büro München.": "I need a second monitor for my workstation in the Munich office."
+      "ich benötige zwei Monitore für meinen Arbeitsplatz im Büro Berlin.": "I need two monitors for my workstation in the Berlin office."
       # --- "Test translation service" sentence ---
       "Guten Morgen, mein Drucker funktioniert nicht.": "Good morning, my printer is not working."
       # --- Requester reply to the translated answer (Flow C -> Flow A) ---
@@ -70,6 +79,9 @@ phrases:
     en:
       "Impossible d'accéder à la boîte mail partagée": "Unable to access the shared mailbox"
       "Bonjour,": "Hello,"
+      "Demande d'accès à Power BI": "Request for access to Power BI"
+      "J'ai besoin d'un accès à Power BI pour les rapports financiers.": "I need access to Power BI for the financial reports."
+      "Mon responsable a déjà donné son accord.": "My manager has already approved this."
       "Depuis ce matin, je n'arrive plus à ouvrir la boîte mail partagée de la comptabilité.": "Since this morning, I can no longer open the Accounting shared mailbox."
       "Outlook affiche le message d'erreur « Accès refusé ».": "Outlook shows the error message “Access denied”."
       "Mes collègues ont le même problème.": "My colleagues have the same problem."

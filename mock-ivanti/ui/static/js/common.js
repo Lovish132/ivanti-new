@@ -44,8 +44,8 @@ function prio(p) {
   return `<span class="prio ${n ? "p" + n[0] : ""}">${esc(p || "-")}</span>`;
 }
 
-const T_ICON = { done: "✓", failed: "!", pending: "…", skipped: "–" };
-const T_LABEL = { done: "Translated", failed: "Failed", pending: "Translating…", skipped: "Not needed" };
+const T_ICON = { outdated: "↻", done: "✓", failed: "!", pending: "…", skipped: "–" };
+const T_LABEL = { outdated: "Outdated", done: "Translated", failed: "Failed", pending: "Translating…", skipped: "Not needed" };
 function tstat(status) {
   if (!status) return `<span class="tstat none">—</span>`;
   return `<span class="tstat ${esc(status)}" title="Translation status: ${esc(status)}"><span class="dot">${T_ICON[status] || "?"}</span>${esc(T_LABEL[status] || status)}</span>`;

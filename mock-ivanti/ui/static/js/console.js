@@ -11,6 +11,7 @@ const S = {
   fieldView: {},           // "<recId>:<field>" -> "tr" | "orig"   (inline Show original / Show translation)
   openJournal: {},         // journal RecId -> true when its translation / original is expanded
   busy: {},                // RecId -> true while a Re-translate / Retry send is running (button disabled)
+  edit: {},                // ticket RecId -> { subject, symptom, base } while Summary/Description are being edited
   viewLang: {},
   viewLangJ: {},           // journal RecId -> language last requested for that email / note (its card only)            // ticket RecId -> language last requested in the Translate dialog (inline view)
   search: "",
@@ -72,6 +73,7 @@ document.getElementById("userSel").addEventListener("change", async (e) => {
   try {
     const u = await api("/api/ui/session", { method: "POST", body: { rec_id: e.target.value } });
     toast(`Logged in as ${u.name} (${u.lang.toUpperCase()})`);
+    S.edit = {};
     S.viewLang = {};
     S.viewLangJ = {};
     await loadMeta();

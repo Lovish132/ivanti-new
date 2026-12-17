@@ -110,6 +110,7 @@ stateDiagram-v2
 | RecId | Text(32) | | |
 | MasterEnabled | Boolean | true | OFF stops every flow |
 | AutoTranslateInbound | Boolean | true | Flow A on/off |
+| AutoRetranslateOnUpdate | Boolean | true | Summary/Description edited: translate the changed field again (needs AutoTranslateInbound) |
 | ServiceDeskLanguage | Text(10) | `en` | Target for inbound and on-demand |
 | EnabledObjectsFields | Text (long, JSON) | `{"Incident":["Subject","Symptom"],"Journal.Email":["EmailBody"]}` | Which objects and fields are translated |
 | OnDemandEnabled | Boolean | false | Flow B (Phase-next) |

@@ -181,6 +181,35 @@ sample_emails:
       Pozdrawiam,
       Katarzyna Nowak
 
+  # to: service_request = sent to email_listener.service_request_address -> creates a Service Request
+  - id: de-request
+    label: "DE · Neuer Laptop (Service Request)"
+    from: anna
+    to: service_request
+    subject: "Neuer Laptop für neue Kollegin"
+    body: |-
+      Hallo,
+
+      ich benötige einen neuen Laptop für eine neue Kollegin.
+      Sie beginnt am 4. Januar in der Buchhaltung.
+
+      Danke,
+      Anna Schmidt
+
+  - id: fr-request
+    label: "FR · Accès Power BI (Service Request)"
+    from: sophie
+    to: service_request
+    subject: "Demande d'accès à Power BI"
+    body: |-
+      Bonjour,
+
+      J'ai besoin d'un accès à Power BI pour les rapports financiers.
+      Mon responsable a déjà donné son accord.
+
+      Merci d'avance,
+      Sophie Martin
+
   - id: de-long
     label: "DE · Long email (async path)"
     from: anna

@@ -4,6 +4,7 @@ from __future__ import annotations
 from .base import TranslationFlow
 from .inbound import InboundFlow
 from .on_demand import OnDemandFlow
+from .on_update import OnUpdateFlow
 from .outbound import OutboundFlow
 
 
@@ -22,5 +23,5 @@ class FlowRegistry:
 
 
 registry = FlowRegistry()
-for _flow in (InboundFlow(), OnDemandFlow(), OutboundFlow()):
+for _flow in (InboundFlow(), OnUpdateFlow(), OnDemandFlow(), OutboundFlow()):
     registry.register(_flow)

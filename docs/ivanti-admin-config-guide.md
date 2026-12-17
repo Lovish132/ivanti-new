@@ -46,6 +46,7 @@ Journal.Email and Journal.Notes. Original records are **never** written by the t
 |---|---|---|
 | MasterEnabled | Boolean | true |
 | AutoTranslateInbound | Boolean | true |
+| AutoRetranslateOnUpdate | Boolean | true |
 | ServiceDeskLanguage | Text(10) | en |
 | EnabledObjectsFields | Text (unlimited) | `{"Incident":["Subject","Symptom"],"Journal.Email":["EmailBody"]}` |
 | OnDemandEnabled | Boolean | false |
@@ -63,6 +64,9 @@ Employee and Contact forms. Optionally fill it via your HR/identity import.
 
 Give the REST API key role read/write on `DT_Translation` and `DT_TranslationSettings`, and read on
 Incident, ServiceReq, Journal.Email, Journal.Notes, Employee and Contact.
+Only if the demo console is pointed at the tenant (real mode) and agents use its **New Incident** / **New Service
+Request** form: the key also needs create on Incident and ServiceReq. In the tenant itself, agents use the standard
+New Incident / New Service Request forms with their own role rights.
 
 **Check:** `GET {tenant}/api/odata/businessobject/dt_translations?$top=1` returns `200` with `"value": []`.
 If you get 404, try the `/HEAT` prefix and note which one works.
@@ -80,6 +84,9 @@ No change is needed. Only confirm the current behaviour matches what the workflo
 2. The sender is matched to **Employee**, else **Contact** (Customer = ProfileLink).
 3. Replies with `Incident #12345` in the subject are appended to that incident.
 4. Every email is stored as **Journal.Email** with `Direction = Incoming` (note the exact field/value used in your tenant).
+
+Tickets an agent logs by hand (the customer phoned or came by) are not created by the listener. They have
+`Source = Phone` and no Journal.Email. The Step 5 workflows translate them too.
 
 **Check:** send a test email in German and confirm 1–4 in the tenant.
 
@@ -137,9 +144,15 @@ Create three **asynchronous, on-create** workflows. The agent must never wait.
 
 | Workflow | Object | Condition |
 |---|---|---|
-| WF_Translate_Inbound_Incident | Incident | `Source = 'Email'` |
-| WF_Translate_Inbound_ServiceReq | ServiceReq | `Source = 'Email'` (optional) |
+| WF_Translate_Inbound_Incident | Incident | `Source = 'Email' OR Source = 'Phone'` |
+| WF_Translate_Inbound_ServiceReq | ServiceReq | `Source = 'Email' OR Source = 'Phone'` (optional) |
 | WF_Translate_Inbound_JournalEmail | Journal.Email | `Direction = 'Incoming'` |
+
+`Email` = created by the Email Listener. `Phone` = logged by an agent with **New Incident** / **New Service Request**
+(the customer phoned or came by and the agent typed the text, in any language). Both use the same workflow body;
+there is no second translation path. **VERIFY IN TENANT:** the exact values in the `Source` validation list. Add another
+channel only if its text can be in a foreign language. The mock reads this list from `workflow.translate_sources` in
+`mock-ivanti/config/app.yaml` (env `WORKFLOW_TRANSLATE_SOURCES`, default `Email,Phone`).
 
 Workflow body (same for all three):
 
@@ -155,10 +168,28 @@ Workflow body (same for all three):
 8. **On any error branch** (timeout, non-2xx, exception): update `Status = failed`, `ErrorCode`, `ErrorMessage`.
    **Do not touch the Incident.** Do not retry in a loop.
 
+### 5b. Workflow `WF_Retranslate_On_Update` (Incident and ServiceReq)
+
+**VERIFY IN TENANT:** trigger options and field-change conditions depend on the Ivanti version.
+
+| Setting | Value |
+|---|---|
+| Trigger | Updated → Specific fields updated: `Subject` OR `Symptom` |
+| Condition | `Source = 'Email' OR Source = 'Phone'` (same list as the on-create workflows) |
+
+1. Stop if `MasterEnabled`, `AutoTranslateInbound` or `AutoRetranslateOnUpdate` is false.
+2. For the changed field only: create a new `DT_Translation` from the current text (with `SourceText` and `SourceHash`),
+   then set `Superseded = true` on the earlier record of the same field and language.
+3. Continue with steps 4-8 above.
+4. Quick action **Translate updated text** (form toolbar) does the same on request, in the agent's language. Show it when
+   the current `DT_Translation.SourceHash` no longer matches the field. If the tenant cannot calculate a hash in an
+   expression, compare `SourceText` with the field instead.
+
 **Do not** create any trigger on `DT_Translation` or `DT_TranslationSettings` (loop guard).
 
 **Check:** send a German test email → within seconds two `DT_Translation` records exist (`done`).
-Switch the WSC base URL to an invalid host, send again → records become `failed` and the Incident is unchanged.
+Log an Incident by hand with a German Summary and Description (`Source = Phone`) → the same two records appear;
+in English they are `skipped`. Switch the WSC base URL to an invalid host, send again → records become `failed` and the Incident is unchanged.
 Restore the URL afterwards.
 
 **Mock screens:** *Integrations → Workflows & processing log* (triggers, loop guard, flow registry, live log).
@@ -223,7 +254,7 @@ Kansoft confirms the field names; update `ivanti_mapping.yaml` if any differ.
 | 2 Email Listener | Requester mailbox (`/ui/mailbox.html`), live processing log |
 | 3 WSC + test | Integrations → Web Service Connection → Test translation service |
 | 4 Quick actions | Incident form toolbar (disabled, "coming next") |
-| 5 Workflows | Integrations → Workflows & processing log · header switch "Simulate translation service down" |
+| 5 Workflows | Integrations → Workflows & processing log · header switch "Simulate translation service down" · Incidents / Service Requests list → **+ New Incident** / **+ New Service Request** (Source = Phone, role Service Desk Analyst) |
 | 6 Form layouts | Incident list · Incident form → Translations tab |
 | 7 Review | All of the above, plus `python -m app.check_ivanti` |
 | 8 Promote | Integrations → environment tabs Dev / UAT / Prod |

@@ -59,6 +59,16 @@ class FieldJob:
     source_text: str | None = None   # set when only part of the field is translated (reply without quoted history)
 
 
+TICKET_OBJECTS = ("incident", "servicereq")
+
+
+def is_outdated(tr: dict[str, Any], current_text: str | None) -> bool:
+    """The text was edited after this Translation record was made (SourceHash no longer matches).
+    Computed, not stored - so it is right even when the edit did not run any workflow."""
+    return bool(tr.get("source_hash")) and not tr.get("superseded") and tr.get("direction") != "outbound" \
+        and tr["source_hash"] != source_hash(current_text)
+
+
 def field_text(obj: str, record: dict[str, Any], logical: str | None) -> tuple[str | None, str | None]:
     """(text to translate, source_text to store). For an incoming email body only the new
     text is translated - the quoted history stays on the email but is not sent to the engine."""
@@ -88,6 +98,7 @@ class FlowResult:
 class TranslationSettingsView:
     master_enabled: bool
     auto_translate_inbound: bool
+    auto_retranslate_on_update: bool
     service_desk_language: str
     enabled_objects_fields: dict[str, list[str]]
     on_demand_enabled: bool
@@ -124,6 +135,7 @@ class TranslationSettingsView:
         return cls(
             master_enabled=bool(pick("master_enabled", d.master_enabled)),
             auto_translate_inbound=bool(pick("auto_translate_inbound", d.auto_translate_inbound)),
+            auto_retranslate_on_update=bool(pick("auto_retranslate_on_update", d.auto_retranslate_on_update)),
             service_desk_language=str(pick("service_desk_language", d.service_desk_language)).lower(),
             enabled_objects_fields=dict(fmap or {}),
             on_demand_enabled=bool(pick("on_demand_enabled", d.on_demand_enabled)),
@@ -164,6 +176,8 @@ class TranslationFlow(ABC):
     name: str = "base"
     direction: str = "inbound"          # value stored in Translation.Direction
     title: str = ""
+    log_name: str | None = None         # flow name in the Translation Log (default: direction)
+    default_requester: str = "System"   # Translation.RequestedBy when no agent asked
     implemented: bool = True
 
     # ---------------------------------------------------- flow-specific hooks
@@ -211,7 +225,7 @@ class TranslationFlow(ABC):
     async def ticket_detected_language(client: IvantiClient, parent_rec_id: str) -> str | None:
         """Language detected on the ticket's inbound translations (no extra service call)."""
         rows = await client.query("translation", {"parent_rec_id": parent_rec_id, "direction": "inbound"},
-                                  orderby="created_on desc")
+                                  orderby="created_on")      # oldest first: what the requester wrote, not a later edit
         for r in rows:
             if r.get("source_lang"):
                 return str(r["source_lang"]).lower()
@@ -237,6 +251,40 @@ class TranslationFlow(ABC):
                 n += 1
         return n
 
+    async def supersede_outdated(self, client: IvantiClient, f: FieldJob, target: str, keep: str) -> None:
+        """Earlier translations of a ticket field whose text has since been edited."""
+        rows = await client.query("translation", {"parent_rec_id": f.rec_id, "source_field": f.tenant_field,
+                                                  "target_lang": target})
+        n = 0
+        for r in rows:
+            if r["rec_id"] != keep and r.get("status") != "pending" and is_outdated(r, f.text):
+                await client.update("translation", r["rec_id"], {"superseded": True})
+                n += 1
+        if n:
+            plog("translation", f"{get_mapping().obj(f.obj).display_name}.{f.tenant_field}: text was edited - "
+                                f"{n} earlier '{target}' record(s) marked Superseded", "info")
+
+    async def _check_still_current(self, client: IvantiClient, f: FieldJob, rec: dict, target: str) -> None:
+        """The ticket was edited while this translation was running: if the new text already has its
+        own record, retire this one. (Otherwise it stays and is shown as outdated.)"""
+        if f.obj not in TICKET_OBJECTS:
+            return
+        try:
+            now = await client.get(f.obj, f.rec_id)
+        except IvantiError:
+            return                      # the result is stored; only this extra check is skipped
+        text = (now or {}).get(get_mapping().obj(f.obj).logical_of(f.tenant_field) or "")
+        if not now or source_hash(text) == source_hash(f.text):
+            return
+        rows = await client.query("translation", {"parent_rec_id": f.rec_id, "source_field": f.tenant_field,
+                                                  "target_lang": target})
+        newer = any(r["rec_id"] != rec["rec_id"] and not r.get("superseded") and r.get("source_hash") == source_hash(text)
+                    for r in rows)
+        if newer:
+            await client.update("translation", rec["rec_id"], {"superseded": True})
+        plog("translation", f"{get_mapping().obj(f.obj).display_name}.{f.tenant_field}: text was edited while translating - "
+                            f"this result is {'marked Superseded' if newer else 'outdated'}", "warn", ref=rec["rec_id"])
+
     # -------------------------------------------------------------- template
     async def execute(self, ctx: FlowContext) -> FlowResult:
         if not self.implemented:
@@ -249,7 +297,7 @@ class TranslationFlow(ABC):
             s = await load_translation_settings(client)
             wsc = WebServiceConnection.for_active_env(
                 timeout_override=s.request_timeout_seconds,
-                ctx=CallContext(flow=self.direction, parent_object=om.display_name,
+                ctx=CallContext(flow=self.log_name or self.direction, parent_object=om.display_name,
                                 parent_rec_id=ctx.record.get("rec_id"), requested_by=ctx.requested_by))
             reason = self.disabled_reason(s, ctx)
             if reason:
@@ -349,6 +397,7 @@ class TranslationFlow(ABC):
             elif s.cache_enabled and (hit := await self.find_cached(client, f, target)):
                 plog("translation", f"{where}: same text already translated to '{target}' - reused record "
                                     f"(no service call)", "ok", ref=hit["rec_id"])
+                await self.supersede_outdated(client, f, target, keep=hit["rec_id"])
                 reused.append(hit)
                 continue
             elif s.cache_enabled and (copy := await self._reuse_description(client, ctx, f, target)):
@@ -362,7 +411,10 @@ class TranslationFlow(ABC):
 
         records = []
         for f in todo:
-            records.append(await self._store_pending(client, f, target, ctx.requested_by))
+            rec = await self._store_pending(client, f, target, ctx.requested_by)
+            records.append(rec)
+            if f.obj in TICKET_OBJECTS:
+                await self.supersede_outdated(client, f, target, keep=rec["rec_id"])
 
         # Translation Log Object/Record = the object that owns the text (Incident, ServiceReq,
         # Journal.Email, Journal.Notes). Detect covers all fields: the shared object if there is
@@ -412,6 +464,7 @@ class TranslationFlow(ABC):
             results.append(r)
             if r == "failed":
                 last_err = rec.get("error_code") or last_err
+            await self._check_still_current(client, f, rec, target)
         ok = sum(1 for r in results if r in ("done", "skipped"))
         status = "done" if ok == len(results) else ("failed" if ok == 0 else "partial")
         return FlowResult(status, f"{ok}/{len(results)} field(s) ok", records + reused, len(reused), error_code=last_err)
@@ -425,9 +478,10 @@ class TranslationFlow(ABC):
             "direction": self.direction,
             "status": "pending",
             "char_count": len(f.text),
-            "requested_by": requested_by or "System",
+            "requested_by": requested_by or self.default_requester,
             "source_hash": source_hash(f.text),
-            "source_text": f.source_text,
+            # tickets can be edited later: keep the exact text this translation belongs to
+            "source_text": f.source_text or (f.text if f.obj in TICKET_OBJECTS else None),
         })
         plog("translation", f"Translation record created for {get_mapping().obj(f.obj).display_name}.{f.tenant_field} "
                             f"(Status=pending, {len(f.text)} chars)", "info", ref=rec.get("rec_id"))

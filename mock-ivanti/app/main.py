@@ -38,8 +38,9 @@ async def lifespan(app: FastAPI):
     if seed_if_empty():
         log.info("Mock tenant seeded from %s", settings.app.seed_file)
     rt = get_runtime()
-    store.clear_create_hooks()
+    store.clear_hooks()
     store.add_create_hook(workflow_engine.on_create)
+    store.add_update_hook(workflow_engine.on_update)
     register_triggers()
     await workflow_engine.start()
     log.info("Active env=%s ivanti_mode=%s wsc=%s", rt.active_env, rt.env.ivanti.mode, rt.env.wsc.base_url)

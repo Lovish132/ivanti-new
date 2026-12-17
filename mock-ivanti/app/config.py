@@ -86,10 +86,14 @@ class ReopenCfg(BaseModel):
 
 class EmailListenerCfg(BaseModel):
     service_desk_address: str
+    service_request_address: str = ""          # new email to this address -> Service Request
     existing_ticket_pattern: str
     unknown_sender_action: Literal["reject"] = "reject"
     step_delay_ms: int = 0
     new_incident_defaults: dict[str, str]
+    new_service_request_defaults: dict[str, str] = {
+        "status": "Submitted", "priority": "Medium", "service": "General Request",
+        "owner_team": "Service Desk", "source": "Email"}
     threading: ThreadingCfg = ThreadingCfg()
     reopen_on_reply: ReopenCfg = ReopenCfg()
 
@@ -99,11 +103,22 @@ class WorkflowCfg(BaseModel):
     async_poll_interval_seconds: float
     async_poll_max_seconds: float
     excluded_objects: list[str]
+    # Incident / ServiceReq Source values whose on-create and on-update triggers translate
+    translate_sources: list[str] = ["Email", "Phone"]
+
+    @field_validator("translate_sources", mode="before")
+    @classmethod
+    def split_sources(cls, v: Any) -> list[str]:
+        return _csv(v)
+
+    def translates_source(self, source: str | None) -> bool:
+        return (source or "").strip().lower() in {s.lower() for s in self.translate_sources}
 
 
 class TranslationDefaults(BaseModel):
     master_enabled: bool
     auto_translate_inbound: bool
+    auto_retranslate_on_update: bool = True
     service_desk_language: str
     enabled_objects_fields: str
     on_demand_enabled: bool

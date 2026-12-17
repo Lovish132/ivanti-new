@@ -47,7 +47,7 @@ outbound:
 # Roles -> permissions (mirrors role-based visibility of quick actions in the tenant)
 roles:
   Admin: [configure]
-  Service Desk Analyst: [translate, reply_with_translation, email]
+  Service Desk Analyst: [translate, reply_with_translation, email, edit_ticket, create_ticket]
   Self-Service: []
 
 # Optional DT_TranslationLog object: one metadata row per translation-service call
@@ -76,6 +76,11 @@ ivanti_client:
 
 email_listener:
   service_desk_address: ${SERVICE_DESK_ADDRESS:servicedesk@demo-company.example}
+  # New email to this address creates a Service Request; any other address creates an Incident.
+  # DEMO SHORTCUT, VERIFY IN TENANT: Ivanti's documented inbox setup excludes service requests; there they
+  # come from the portal or from extra configuration (e.g. Advanced Email Monitoring). Replies that match an
+  # existing ticket are added to that ticket, whichever address they were sent to. Empty = off.
+  service_request_address: ${SERVICE_REQUEST_ADDRESS:requests@demo-company.example}
   # Subject pattern that links an email to an existing incident
   existing_ticket_pattern: 'Incident\s*#\s*(\d+)'   # kept for compatibility; matching uses threading below
   # Follow-up threading: which existing ticket an inbound email belongs to (first match wins).
@@ -105,6 +110,12 @@ email_listener:
     service: IT Service Desk
     owner_team: Service Desk
     source: Email
+  new_service_request_defaults:
+    status: Submitted
+    priority: Medium            # Urgency
+    service: General Request
+    owner_team: Service Desk
+    source: Email
 
 workflow:
   workers: ${WORKFLOW_WORKERS:2}
@@ -112,6 +123,10 @@ workflow:
   async_poll_max_seconds: ${WORKFLOW_ASYNC_MAX_SECONDS:180}
   # Loop guard: on-create of these objects never triggers translation
   excluded_objects: [translation, translation_settings, translation_log]
+  # Incident / ServiceReq Source values that are translated on create and re-translated on update.
+  # Email = created by the Email Listener; Phone = created by an agent with "+ New Incident" /
+  # "+ New Service Request" in the console. Comma list in the env var, e.g. "Email,Phone".
+  translate_sources: ${WORKFLOW_TRANSLATE_SOURCES:Email,Phone}
 
 # Fields an admin can enable for translation (logical names -> shown as tenant names)
 translatable_fields:
@@ -124,6 +139,8 @@ translatable_fields:
 translation_defaults:
   master_enabled: ${TRANSLATION_MASTER_ENABLED:true}
   auto_translate_inbound: ${TRANSLATION_AUTO_INBOUND:true}
+  # Summary/Description edited after creation -> translate the changed field again
+  auto_retranslate_on_update: ${TRANSLATION_AUTO_RETRANSLATE:true}
   service_desk_language: ${SERVICE_DESK_LANGUAGE:en}
   enabled_objects_fields: '{"Incident": ["Subject", "Symptom"], "ServiceReq": ["Subject", "Symptom"], "Journal.Email": ["EmailBody"], "Journal.Notes": ["NotesBody"]}'
   on_demand_enabled: ${TRANSLATION_ON_DEMAND:true}

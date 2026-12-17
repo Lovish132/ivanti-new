@@ -2,8 +2,8 @@
 
 Generic CRUD over the business-object tables using TENANT field names - exactly
 what Ivanti's OData API exposes. Both the mock OData router and the
-MockIvantiClient go through here, and every create fires the tenant's
-on-create hooks (that is where the workflow engine attaches its triggers).
+MockIvantiClient go through here, and every create / update fires the tenant's
+hooks (that is where the workflow engine attaches its triggers).
 """
 from __future__ import annotations
 
@@ -18,7 +18,9 @@ from ..models import BUSINESS_OBJECTS
 from ..odata.query import ODataQueryError, apply_query
 
 Hook = Callable[[str, dict], None]
+UpdateHook = Callable[[str, dict, dict], None]      # (object, record before, record after)
 _create_hooks: list[Hook] = []
+_update_hooks: list[UpdateHook] = []
 
 
 class StoreError(Exception):
@@ -31,8 +33,13 @@ def add_create_hook(hook: Hook) -> None:
     _create_hooks.append(hook)
 
 
-def clear_create_hooks() -> None:
+def add_update_hook(hook: UpdateHook) -> None:
+    _update_hooks.append(hook)
+
+
+def clear_hooks() -> None:
     _create_hooks.clear()
+    _update_hooks.clear()
 
 
 def new_rec_id() -> str:
@@ -142,12 +149,16 @@ def update(key: str, rec_id: str, data: dict[str, Any], display: str | None = No
         row = ses.get(model, rec_id)
         if not row:
             raise StoreError(404, "RECORD_NOT_FOUND", f"Record '{rec_id}' not found on '{display or key}'")
+        before = to_dict(row)
         for k, v in values.items():
             setattr(row, k, v)
         if model.__modified_field__:
             setattr(row, model.__modified_field__, utcnow())
         ses.commit()
-        return to_dict(row)
+        record = to_dict(row)
+    for hook in list(_update_hooks):
+        hook(key, before, record)
+    return record
 
 
 def count(key: str) -> int:

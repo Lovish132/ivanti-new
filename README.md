@@ -76,6 +76,25 @@ original stays visible. The listener log shows *FAIL-SAFE … ticket untouched*.
   connection**. The real OData client now drives the console against the mock. Going live = change the URL and key.
 - The toolbar buttons **Translate** / **Reply with translation** are visible but marked "coming next" (Phase-next, API returns 501).
 
+**6. Service Request and edited ticket (2 min)**
+- In the mailbox send **DE · Neuer Laptop (Service Request)**. It goes to `requests@demo-company.example`, so it creates a
+  **Service Request** (any other address creates an Incident) and is translated automatically.
+  This is a demo shortcut: real Ivanti may need extra setup to create Service Requests from email (verify in tenant).
+- Open it, click **Edit**, change the Description, click **Save**. Only the Description is translated again; the earlier
+  translation is kept as *Superseded*.
+- Turn off **Configure → Translation Settings → Re-translate after an edit** and edit again: the translation is shown as
+  **Outdated** until the agent clicks **Translate updated text**.
+
+**7. Ticket logged by an agent (1 min)**
+- A customer phones the service desk. In **Incidents** click **+ New Incident** (or **+ New Service Request** in Service
+  Requests). Pick the customer and type the Summary and Description in any language, for example German. Service,
+  Priority/Urgency and Team are pre-filled from `new_incident_defaults` / `new_service_request_defaults` in `app.yaml`.
+  Click **Save**: the new ticket opens at once with `Source = Phone` and no Journal.Email (no email was received).
+- The same on-create workflow translates it in the background: **DE→EN** a moment later. English text shows
+  **Not needed** (skipped). With **Simulate translation service down** ON the ticket is still saved; its translation is **Failed**.
+- **Edit** works as in step 6: only the changed field is translated again.
+- Only the **Service Desk Analyst** role sees the button (permission `create_ticket`; the server also returns 403).
+
 ## Project layout
 
 ```
@@ -112,6 +131,7 @@ mock-ivanti/
 | Use Grok | `TRANSLATION_ENGINE=grok`, `GROK_API_KEY` (`GROK_BASE_URL`, `GROK_MODEL`) |
 | Change the Grok prompts | `translation-service/config/service.yaml` → `grok.prompts` (restart the service) |
 | Talk to a real Ivanti tenant | `IVANTI_MODE=real`, `IVANTI_BASE_URL`, `IVANTI_API_KEY` (`IVANTI_TENANT`, `IVANTI_API_PREFIX`) |
+| Choose which ticket sources are auto-translated | `WORKFLOW_TRANSLATE_SOURCES` (default `Email,Phone`; `workflow.translate_sources` in `mock-ivanti/config/app.yaml`) |
 | Check Ivanti connectivity | `docker compose exec mock-ivanti python -m app.check_ivanti` |
 | Regenerate `docs/openapi.json` | `cd translation-service && python -m scripts.export_openapi` |
 

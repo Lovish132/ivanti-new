@@ -10,7 +10,7 @@ workflows:
     flow: A (inbound)
     business_object: Incident
     trigger: On create (asynchronous - the agent never waits)
-    condition: "Source = 'Email'"
+    condition: "Source = 'Email' OR Source = 'Phone'   (app.yaml workflow.translate_sources; Phone = logged by an agent with + New Incident / + New Service Request)"
     steps:
       - "Read DT_TranslationSettings; stop if MasterEnabled = false or AutoTranslateInbound = false or Incident not in EnabledObjectsFields"
       - "For each enabled field with text: create DT_Translation (Status=pending, Direction=inbound, TargetLang=ServiceDeskLanguage, RequestedBy='System', SourceHash)"
@@ -24,7 +24,7 @@ workflows:
     flow: A (inbound)
     business_object: ServiceReq
     trigger: On create (asynchronous)
-    condition: "Source = 'Email'"
+    condition: "Source = 'Email' OR Source = 'Phone'   (app.yaml workflow.translate_sources; Phone = logged by an agent with + New Incident / + New Service Request)"
     steps: ["Same as WF_Translate_Inbound_Incident"]
 
   - id: WF_Translate_Inbound_JournalEmail
@@ -65,10 +65,19 @@ workflows:
       - "Create DT_Translation (Direction=outbound, SourceText=agent original, MachineText, Edited, SentLang, RequestedBy)"
       - "Error: dialog 'Translation unavailable. Send original text / Cancel' - both logged; a failed DT_Translation keeps the audit trail"
 
-future_options:
-  - id: WF_Retranslate_On_Update   # NOT BUILT - only if requesters may edit Subject/Description
-    trigger: "On update of Incident/ServiceReq"
-    condition: "Subject or Symptom changed (field-changed condition)"
+  - id: WF_Retranslate_On_Update
+    flow: A2 (on update)
+    business_object: Incident, ServiceReq
+    trigger: "On update (asynchronous) - Specific fields updated: Subject, Symptom"
+    condition: "(Source = 'Email' OR Source = 'Phone') AND (Subject changed OR Symptom changed)"
     steps:
-      - "Mark the current DT_Translation for that field Superseded = true"
-      - "Run the inbound steps for the changed field only"
+      - "Read DT_TranslationSettings; stop if MasterEnabled, AutoTranslateInbound or AutoRetranslateOnUpdate = false"
+      - "Changed field(s) only. Status, owner or team changes never call the translation service"
+      - "Read the current text again (several quick edits: only the latest text is translated)"
+      - "Create a new DT_Translation (Status=pending, RequestedBy='System (update)', SourceText, SourceHash) into ServiceDeskLanguage"
+      - "Set Superseded = true on the earlier DT_Translation of the same field and language"
+      - "Detect and translate as in WF_Translate_Inbound_Incident (same error branch)"
+      - "When the result arrives and the text was edited meanwhile: the older result is marked Superseded"
+      - "Other languages are not re-translated: SourceHash no longer matches, so they are shown as outdated (quick action 'Translate updated text')"
+
+future_options: []
